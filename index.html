@@ -231,6 +231,7 @@ function cmd(S,n,c){
     S.O.push({f:n,t:c.t,k:c.k,s:S.turn});return''}
   return'Bilinmeyen komut.'}
 const esit=(S,n)=>{const L=own(S,n);return L.length>1?Math.floor(L.reduce((a,t)=>a+S.T[t][1],0)/L.length):-1};
+const yol=S=>S.M.reduce((a,m)=>a+(m.o==ME?m.n:0),0);
 const esb=S=>ME&&!S.win&&esit(S,ME)>=0?`<button class="dk" data-es>Askerleri eşit dağıt (her toprağa ${fm(esit(S,ME))})</button>`:'';
 // ordunun çıktığı toprak artık onun değilse ok, sahibinin başka bir toprağından çizilir
 const cikis=(S,m)=>{if(S.T[m.f][0]==m.o)return m.f;const L=own(S,m.o).filter(t=>t!=m.t);return L.includes(m.o)?m.o:L[0]||''};
@@ -414,6 +415,12 @@ const KEN=(()=>{const P={};for(const t of TI){const g=[];let x0=1e9,y0=1e9,x1=-1
   const far=(x,y,s)=>{const a=s[2]-s[0],b=s[3]-s[1],l=a*a+b*b,k=l?Math.max(0,Math.min(1,((x-s[0])*a+(y-s[1])*b)/l)):0;return Math.hypot(x-s[0]-k*a,y-s[1]-k*b)},K={};
   for(const t of TI)K[t]=P[t].g.map(s=>{const x=(s[0]+s[2])/2,y=(s[1]+s[3])/2;return[`M${s[0]} ${s[1]}L${s[2]} ${s[3]}`,TI.filter(u=>{const b=P[u].b;return u!=t&&x>b[0]&&x<b[2]&&y>b[1]&&y<b[3]&&P[u].g.some(q=>far(x,y,q)<2.5)})]});
   return K})();
+// karada birbirine değen topraklar ve aynı ülkenin birleşik bölgeleri
+const YAN={};for(const t of TI){const c={};for(const[,u]of KEN[t])for(const z of u)c[z]=(c[z]||0)+1;YAN[t]=Object.keys(c).filter(z=>c[z]>2)}
+function bolge(S){const o=t=>S?S.T[t][0]:X[t]?X[t][1]:t,g=new Set,B=[];
+  for(const t of TI)if(!g.has(t)){const L=[t];g.add(t);for(const a of L)for(const b of TI)if(!g.has(b)&&o(b)==o(t)&&(YAN[a].includes(b)||YAN[b].includes(a))){g.add(b);L.push(b)}
+    B.push({L,o:o(t),m:L.reduce((a,b)=>MAP.t[b].r>MAP.t[a].r?b:a)})}
+  return B}
 function borders(S){const o=t=>S?S.T[t][0]:X[t]?X[t][1]:t;let a='',b='',c='';
   for(const t of TI){let ic='',dis='';const n=o(t);for(const[d,u]of KEN[t])if(u.some(z=>o(z)==n))ic+=d;else dis+=d;
     if(ic)a+=`<path class="dk" d="${ic}" style="stroke:${D[n][1]}"/>`;
@@ -424,9 +431,9 @@ const size=()=>[svg.clientWidth||innerWidth,svg.clientHeight||innerHeight];
 function minK(){const[w,h]=size();return Math.min(w/W,h/HH)}
 function setView(){const[w,h]=size();view.k=Math.min(9,Math.max(minK(),view.k));const k=view.k,cl=(v,s,m)=>m*k<s?(s-m*k)/2:Math.min(s*.35,Math.max(s*.65-m*k,v));
   view.x=cl(view.x,w,W);view.y=cl(view.y,h,HH);$('g').setAttribute('transform',`translate(${view.x} ${view.y}) scale(${k})`);
-  const put=[],hit=q=>put.some(p=>q[0]<p[2]&&q[2]>p[0]&&q[1]<p[3]&&q[3]>p[1]),L=[...TI].sort((a,b)=>MAP.t[b].r-MAP.t[a].r).map(t=>{const m=MAP.t[t],R=m.r*k;return{t,m,R,fs:Math.min(26,Math.max(13,R*.34)),X:m.x*k,Y:m.y*k,g:$('l-'+t).children}});
-  for(const l of L){const w=l.g[1].textContent.length*l.fs*.25+2,q=[l.X-w,l.Y-l.fs*.3,l.X+w,l.Y+l.fs*1.05];l.on=l.R>8&&!hit(q);if(l.on)put.push(q)}
-  for(const l of L){const w=nm(V,l.t).length*l.fs*.27,q=[l.X-w,l.Y-l.fs*1.1,l.X+w,l.Y-l.fs*.32],s=l.on&&l.R>20&&w<l.R*2.1&&!hit(q);if(s)put.push(q);
+  const put=[],hit=q=>put.some(p=>q[0]<p[2]&&q[2]>p[0]&&q[1]<p[3]&&q[3]>p[1]),mi=t=>ME&&V?.T[t][0]==ME?1:0,L=TI.filter(t=>$('l-'+t).children[1].textContent).sort((a,b)=>mi(b)-mi(a)||MAP.t[b].r-MAP.t[a].r).map(t=>{const m=MAP.t[t],R=m.r*k;return{t,m,R,fs:Math.min(26,Math.max(13,R*.34)),X:m.x*k,Y:m.y*k,g:$('l-'+t).children}});
+  for(const l of L){const w=l.g[1].textContent.length*l.fs*.25+2,q=[l.X-w,l.Y-l.fs*.3,l.X+w,l.Y+l.fs*1.05];l.on=mi(l.t)||l.R>8&&!hit(q);if(l.on)put.push(q)}
+  for(const l of L){const w=l.g[0].textContent.length*l.fs*.27,q=[l.X-w,l.Y-l.fs*1.1,l.X+w,l.Y-l.fs*.32],s=l.on&&l.R>20&&w<l.R*2.1&&!hit(q);if(s)put.push(q);
     const[a,b]=l.g;a.style.display=s?'':'none';b.style.display=l.on?'':'none';a.setAttribute('font-size',l.fs/k);b.setAttribute('font-size',l.fs/k);
     a.setAttribute('x',l.m.x);b.setAttribute('x',l.m.x);a.setAttribute('y',l.m.y-l.fs*.3/k);b.setAttribute('y',l.m.y+l.fs*.75/k)}}
 function centre(t,k){const[w,h]=size(),m=MAP.t[t];view.k=k;view.x=w/2-m.x*k;view.y=h*.4-m.y*k;setView()}
@@ -446,8 +453,9 @@ function pick(t){if(!V)return;sel=t;sheet(true);paint()}
 function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,3200)}
 
 /* ---------- ekran ---------- */
-function paint(){const S=V;for(const t of TI){const p=$('t-'+t);p.setAttribute('fill',D[S?S.T[t][0]:X[t]?X[t][1]:t][1]);
-    const[a,b]=$('l-'+t).children;a.textContent=nm(S,t);b.textContent=S?fm(S.T[t][1]):fm(X[t]?X[t][2]:D[t][2])}
+function paint(){const S=V;for(const t of TI){const p=$('t-'+t);p.setAttribute('fill',D[S?S.T[t][0]:X[t]?X[t][1]:t][1]);}
+  const as=t=>S?S.T[t][1]:X[t]?X[t][2]:D[t][2];for(const t of TI)for(const e of $('l-'+t).children)e.textContent='';
+  for(const z of bolge(S)){const[a,b]=$('l-'+z.m).children;a.textContent=z.L.length>1?D[z.o][0]:nm(S,z.m);b.textContent=fm(z.L.reduce((n,t)=>n+as(t),0))}
   borders(S);
   $('arrows').innerHTML=(S?.M||[]).map(m=>{const f=cikis(S,m);if(!f)return'';const a=MAP.t[f],b=MAP.t[m.t],cx=(a.x+b.x)/2,cy=(a.y+b.y)/2-Math.abs(a.x-b.x)*.18-14,mx=(a.x+2*cx+b.x)/4,my=(a.y+2*cy+b.y)/4;
     return`<path class="ar" d="M${a.x} ${a.y}Q${cx} ${cy} ${b.x} ${b.y}" style="stroke:#fff;stroke-width:6;stroke-dasharray:none;opacity:.7"/><path class="ar" d="M${a.x} ${a.y}Q${cx} ${cy} ${b.x} ${b.y}" stroke="${D[m.o][1]}"/><text x="${mx}" y="${my}" font-size="${14/view.k}">${fm(+m.n)}</text>`}).join('');
@@ -463,7 +471,7 @@ function render(old){
   if(V.win&&!old?.win)toast(D[V.win][0]+' oyunu kazandı!')}
 const sig=S=>sel?JSON.stringify([S.v,ME&&esit(S,ME),S.T[sel],ME&&S.N[ME].g,ME&&S.R[pk(ME,S.T[sel][0])],S.N[S.T[sel][0]].h,S.M.length,S.O]):'';
 function topbar(){const S=V,t=$('top');t.hidden=false;const n=ME&&S.N[ME],on=NI.filter(z=>S.N[z].h).length;
-  t.innerHTML=`<b class="n">${ME?esc(D[ME][0]):'Harita Savaşı'}</b>${n?`<span class="st">Para <b>${n.g}</b> (+${income(S,ME)})</span><span class="st">Ordu <b>${fm(army(S,ME))}</b></span><span class="st">Toprak <b>${own(S,ME).length}/${WIN}</b></span>`:''}<span class="st">Tur <b>${S.turn}</b>${dead?' · <b id="tm"></b>':''}${S.v?` · <b>${HIZ[S.v][1]}</b>`:''}</span><span class="st"><b>${on}</b> çevrimiçi</span><span class="r"><button id="reh">Rehber</button><button id="dur">Durum${S.O.some(o=>o.t==ME)?' •':''}</button>${!ME?'<button class="go" id="gi">Giriş yap</button>':S.win?'<button class="go" id="ng">Yeni oyun</button>':alive(S,ME)?`<button class="go" id="end">${n.r?'Bekleniyor…':'Turu bitir'}</button>`:''}</span>`;
+  t.innerHTML=`<b class="n">${ME?esc(D[ME][0]):'Harita Savaşı'}</b>${n?`<span class="st">Para <b>${n.g}</b> (+${income(S,ME)})</span><span class="st">Ordu <b>${fm(army(S,ME))}</b>${yol(S)?` (${fm(yol(S))} yolda)`:''}</span><span class="st">Toprak <b>${own(S,ME).length}/${WIN}</b></span>`:''}<span class="st">Tur <b>${S.turn}</b>${dead?' · <b id="tm"></b>':''}${S.v?` · <b>${HIZ[S.v][1]}</b>`:''}</span><span class="st"><b>${on}</b> çevrimiçi</span><span class="r"><button id="reh">Rehber</button><button id="dur">Durum${S.O.some(o=>o.t==ME)?' •':''}</button>${!ME?'<button class="go" id="gi">Giriş yap</button>':S.win?'<button class="go" id="ng">Yeni oyun</button>':alive(S,ME)?`<button class="go" id="end">${n.r?'Bekleniyor…':'Turu bitir'}</button>`:''}</span>`;
   const o=(i,f)=>{if($(i))$(i).onclick=f};
   o('end',()=>play({k:'y'}));o('dur',()=>{$('side').hidden=false;side()});o('reh',()=>info(sel||ME&&own(S,ME)[0]||'shadow'));o('gi',()=>login());o('ng',()=>act({ng:1}))}
 new ResizeObserver(()=>{const h=$('top').offsetHeight+10;$('zoom').style.top=$('toast').style.top=h+'px'}).observe($('top'));
