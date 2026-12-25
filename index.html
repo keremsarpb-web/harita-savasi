@@ -24,9 +24,11 @@ button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid #1a6fd1;outline-offset:2px}
 p{margin:0}.soft{color:var(--soft);font-size:14px}[hidden]{display:none!important}
 #map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
-#map path.t{stroke:#0006;stroke-width:1;vector-effect:non-scaling-stroke;cursor:pointer}
-#map path.mine{stroke:#fff;stroke-width:2.5}
-#map path.sel{stroke:#ffe14a;stroke-width:4}
+#map path.t{stroke:none;cursor:pointer}
+#map #brd path{fill:none;pointer-events:none;vector-effect:non-scaling-stroke;stroke:#0006;stroke-width:1;stroke-linecap:round;stroke-linejoin:round}
+#map #brd path.dk{vector-effect:none;stroke-width:3}
+#map #brd path.mine{stroke:#fff;stroke-width:2.5}
+#map #brd path.sel{stroke:#ffe14a;stroke-width:4}
 #map path.hit{animation:hit 1.2s}
 @keyframes hit{0%,50%{fill:#fff}25%,75%{fill:#ffb400}}
 #map text{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;text-anchor:middle;pointer-events:none;fill:#fff;stroke:#0b0d10;stroke-width:.22em;paint-order:stroke;stroke-linejoin:round}
@@ -74,7 +76,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
 <svg id="map" role="application" aria-label="Dünya haritası"><g id="g">
 <path d="M0 846L120 838L260 846L380 834L410 800L425 826L560 832L700 822L860 806L950 816L1100 800L1260 806L1400 812L1540 830L1600 836V960H0Z" fill="#f4f7f8" stroke="#0003"/>
 <text x="800" y="862" font-size="30" id="ant">ANTARKTİKA</text>
-<g id="lands"></g><g id="arrows"></g><g id="labels"></g></g></svg>
+<g id="lands"></g><g id="brd"></g><g id="arrows"></g><g id="labels"></g></g></svg>
 <div id="top" hidden></div>
 <div id="zoom"><button id="zi" aria-label="Yakınlaştır">+</button><button id="zo" aria-label="Uzaklaştır">−</button></div>
 <div id="sheet" hidden></div>
@@ -241,11 +243,14 @@ function quick(S){
   for(const m of go){if(!alive(S,m.o))continue;const e=S.T[m.t][0];
     if(rel(S,m.o,e)=='w'){fight(S,m);S.hit=[...(S.hit||[]),m.t]}else if(e==m.o)S.T[m.t][1]+=m.n;else back(S,m)}
   winner(S)}
-// bu dünyaya özel tek seferlik ayarlar (fx: kaçı yapıldı): KEROVANYA ordusu 1,67 milyon, BLOKO toprağı KEROVANYA'nın
-function ayar(S){const f=S.fx;S.fx=2;if(S.win||Date.now()>Date.UTC(2026,11,28))return;
+// bu dünyaya özel tek seferlik ayarlar (fx: kaçı yapıldı): KEROVANYA ordusu 1,67 milyon, BLOKO toprağı KEROVANYA'nın, GRİFLİLER geri döner
+function ayar(S){const f=S.fx;S.fx=3;if(S.win||Date.now()>Date.UTC(2026,11,28))return;
   const K=S.T.kerov,B=S.T.bloko;
   if(f<1&&K[0]=='kerov'&&K[1]<1670){K[1]=1670;log(S,`${D.kerov[0]} ordusu ${fm(1670)} oldu.`)}
-  if(f<2&&B[0]=='bloko'&&alive(S,'kerov'))adminSet(S,{t:'bloko',o:'kerov',n:B[1],s:B[2]})}
+  if(f<2&&B[0]=='bloko'&&alive(S,'kerov'))adminSet(S,{t:'bloko',o:'kerov',n:B[1],s:B[2]});
+  const G=S.T.grif,o=G[0];if(f<3&&o!='grif'){const L=own(S,o).filter(t=>t!='grif'),h=L.includes(o)?o:L[0];if(h){
+    S.T.grif=['grif',D.grif[2],0];S.T[h][1]+=G[1];delete S.R[pk(o,'grif')];S.M=S.M.filter(m=>m.o!=o||m.t!='grif'||(back(S,m),false));
+    log(S,`${D.grif[0]} geri döndü. ${D[o][0]} ordusu (${fm(G[1])}) evine çekildi.`)}}}
 function resolve(S){
   // bot yok: oyuncusu olmayan ülke emir vermez, eski sürümden kalan bot orduları ve teklifleri geri çekilir
   S.M=S.M.filter(m=>hum(S,m.o)||(back(S,m),false));S.O=S.O.filter(o=>hum(S,o.f));
@@ -277,7 +282,7 @@ const store=(k,v)=>{if(v===null)delete MEM[k];else if(v!==undefined)MEM[k]=JSON.
 function pack(S,max=1e9){const v={ep:S.ep,q:S.q,v:S.v,fx:S.fx,u:S.turn,w:S.win,i:S.i,T:TI.map(t=>[NI.indexOf(S.T[t][0]),S.T[t][1],S.T[t][2]]),N:NI.map(n=>{const N=S.N[n];return[N.g,N.h,N.r,N.c,N.p]}),R:S.R,O:S.O,M:S.M,L:S.L.slice(),h:S.hit||[],l:dead?Math.max(0,Math.round((dead-Date.now())/1000)):-1};
   const z=()=>new TextEncoder().encode(JSON.stringify(v)).length;while(z()>max&&v.L.length)v.L.pop();return v}
 function unpack(p){const I=v=>{if(!Number.isInteger(v)||v<0)throw 0;return v},id=(o,k)=>{if(!has(o,k))throw 0;return k};
-  const S={ep:I(p.ep),q:I(p.q),fx:[1,2].includes(p.fx)?p.fx:0,v:[1,2].includes(p.v)?p.v:0,turn:I(p.u),win:p.w?id(D,p.w):'',i:I(p.i),T:{},N:{},R:{},hit:p.h.filter(t=>has(MAP.t,t)),
+  const S={ep:I(p.ep),q:I(p.q),fx:[1,2,3].includes(p.fx)?p.fx:0,v:[1,2].includes(p.v)?p.v:0,turn:I(p.u),win:p.w?id(D,p.w):'',i:I(p.i),T:{},N:{},R:{},hit:p.h.filter(t=>has(MAP.t,t)),
     O:p.O.slice(0,200).map(o=>({f:id(D,o.f),t:id(D,o.t),k:o.k=='b'?'b':'i',s:I(o.s)})),
     M:p.M.slice(0,200).map(m=>({i:I(m.i),o:id(D,m.o),f:id(MAP.t,m.f),t:id(MAP.t,m.t),n:I(m.n),e:I(m.e),s:I(m.s)})),
     L:p.L.slice(0,12).map(l=>[I(l[0]),String(l[1]).slice(0,200)])};
@@ -323,7 +328,7 @@ function lead(net){
       const n=P.get(pid);if(!n)return;
       if(m.x){P.delete(pid);seat();rep({out:1});push();return check()}
       if(m.np){if(!/^[0-9a-f]{16}$/.test(m.np))return;S.N[n].p=m.np;const kick=[...P].filter(a=>a[1]==n&&a[0]!=pid).map(a=>a[0]);for(const k of kick){P.delete(k);net.to(k,{out:1,no:'Bu ülkenin şifresi değişti.'})}rep({ok:n,p:m.np,t:'Şifren değişti.'});return push()}
-      if(m.ng){if(!S.win)return;const o=S;S=newGame();S.ep=o.ep+1;S.fx=2;S.v=o.v;S.q=o.q;for(const z of NI){S.N[z].p=o.N[z].p;S.N[z].c=o.N[z].c}seat();log(S,'Yeni oyun başladı.');clock();return push()}
+      if(m.ng){if(!S.win)return;const o=S;S=newGame();S.ep=o.ep+1;S.fx=3;S.v=o.v;S.q=o.q;for(const z of NI){S.N[z].p=o.N[z].p;S.N[z].c=o.N[z].c}seat();log(S,'Yeni oyun başladı.');clock();return push()}
       if(m.c){const e=cmd(S,n,m.c);if(e)rep({e});push();S.hit=[];check()}}};
   if(dead<Date.now()+5000)clock();push()}
 function reply(m){if(!m||typeof m!='object')return;
@@ -395,6 +400,18 @@ const $=i=>document.getElementById(i),svg=$('map'),NS='http://www.w3.org/2000/sv
 let sel='',view={k:1,x:0,y:0},tt=0;
 const W=1600,HH=900;
 $('lands').innerHTML=TI.map(t=>`<path class="t" id="t-${t}" data-t="${t}" d="${MAP.t[t].d}" fill-rule="evenodd"/>`).join('');
+// her toprağın kenar parçaları ve o parçaya değen komşular: aynı ülkenin bitişik topraklarında aradaki sınır çizilmez
+const KEN=(()=>{const P={};for(const t of TI){const g=[];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    for(const r of MAP.t[t].d.split('M').slice(1)){const n=r.match(/-?[\d.]+/g).map(Number);for(let i=0;i<n.length;i+=2){const j=(i+2)%n.length;g.push([n[i],n[i+1],n[j],n[j+1]]);x0=Math.min(x0,n[i]);x1=Math.max(x1,n[i]);y0=Math.min(y0,n[i+1]);y1=Math.max(y1,n[i+1])}}
+    P[t]={g,b:[x0-3,y0-3,x1+3,y1+3]}}
+  const far=(x,y,s)=>{const a=s[2]-s[0],b=s[3]-s[1],l=a*a+b*b,k=l?Math.max(0,Math.min(1,((x-s[0])*a+(y-s[1])*b)/l)):0;return Math.hypot(x-s[0]-k*a,y-s[1]-k*b)},K={};
+  for(const t of TI)K[t]=P[t].g.map(s=>{const x=(s[0]+s[2])/2,y=(s[1]+s[3])/2;return[`M${s[0]} ${s[1]}L${s[2]} ${s[3]}`,TI.filter(u=>{const b=P[u].b;return u!=t&&x>b[0]&&x<b[2]&&y>b[1]&&y<b[3]&&P[u].g.some(q=>far(x,y,q)<2.5)})]});
+  return K})();
+function borders(S){const o=t=>S?S.T[t][0]:X[t]?X[t][1]:t;let a='',b='',c='';
+  for(const t of TI){let ic='',dis='';const n=o(t);for(const[d,u]of KEN[t])if(u.some(z=>o(z)==n))ic+=d;else dis+=d;
+    if(ic)a+=`<path class="dk" d="${ic}" style="stroke:${D[n][1]}"/>`;
+    if(ME&&n==ME)c+=`<path class="mine" d="${dis}"/>`;else b+=`<path d="${dis}"/>`}
+  $('brd').innerHTML=a+b+c+(sel?`<path class="sel" d="${MAP.t[sel].d}"/>`:'')}
 $('labels').innerHTML=TI.map(t=>`<g id="l-${t}"><text class="a1"></text><text class="a2"></text></g>`).join('');
 const size=()=>[svg.clientWidth||innerWidth,svg.clientHeight||innerHeight];
 function minK(){const[w,h]=size();return Math.min(w/W,h/HH)}
@@ -422,9 +439,9 @@ function pick(t){if(!V)return;sel=t;sheet(true);paint()}
 function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,3200)}
 
 /* ---------- ekran ---------- */
-function paint(){const S=V;for(const t of TI){const p=$('t-'+t);p.setAttribute('fill',D[S?S.T[t][0]:X[t]?X[t][1]:t][1]);p.classList.toggle('mine',!!ME&&S?.T[t][0]==ME);p.classList.toggle('sel',t==sel);
+function paint(){const S=V;for(const t of TI){const p=$('t-'+t);p.setAttribute('fill',D[S?S.T[t][0]:X[t]?X[t][1]:t][1]);
     const[a,b]=$('l-'+t).children;a.textContent=nm(S,t);b.textContent=S?fm(S.T[t][1]):fm(X[t]?X[t][2]:D[t][2])}
-  for(const t of TI)if(t!=sel&&ME&&S?.T[t][0]==ME)$('lands').append($('t-'+t));if(sel)$('lands').append($('t-'+sel));
+  borders(S);
   $('arrows').innerHTML=(S?.M||[]).map(m=>{const a=MAP.t[m.f],b=MAP.t[m.t],cx=(a.x+b.x)/2,cy=(a.y+b.y)/2-Math.abs(a.x-b.x)*.18-14,mx=(a.x+2*cx+b.x)/4,my=(a.y+2*cy+b.y)/4;
     return`<path class="ar" d="M${a.x} ${a.y}Q${cx} ${cy} ${b.x} ${b.y}" style="stroke:#fff;stroke-width:6;stroke-dasharray:none;opacity:.7"/><path class="ar" d="M${a.x} ${a.y}Q${cx} ${cy} ${b.x} ${b.y}" stroke="${D[m.o][1]}"/><text x="${mx}" y="${my}" font-size="${14/view.k}">${fm(+m.n)}</text>`}).join('');
   setView()}
