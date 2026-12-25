@@ -181,7 +181,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 
 /* ---------- oyun kuralları (o an dünyayı yürüten cihazda çalışır) ---------- */
 function newGame(){
-  const S={ep:1,q:0,v:0,fx:1,turn:1,T:{},N:{},R:{},O:[],M:[],L:[],i:1,win:''};
+  const S={ep:1,q:0,v:0,fx:0,turn:1,T:{},N:{},R:{},O:[],M:[],L:[],i:1,win:''};
   for(const t of TI)S.T[t]=X[t]?[X[t][1],X[t][2],0]:[t,D[t][2],0];
   for(const n of NI)S.N[n]={g:0,h:0,r:0,c:0,p:''};
   for(const n of NI)S.N[n].g=income(S,n);
@@ -241,10 +241,11 @@ function quick(S){
   for(const m of go){if(!alive(S,m.o))continue;const e=S.T[m.t][0];
     if(rel(S,m.o,e)=='w'){fight(S,m);S.hit=[...(S.hit||[]),m.t]}else if(e==m.o)S.T[m.t][1]+=m.n;else back(S,m)}
   winner(S)}
-// tek seferlik: süren dünyada KEROVANYA ordusu 1,67 milyona çıkar
-function ayar(S){if(S.fx)return;S.fx=1;const T=S.T.kerov;
-  if(T[0]!='kerov'||S.win||T[1]>=1670||Date.now()>Date.UTC(2026,11,28))return;
-  T[1]=1670;log(S,`${D.kerov[0]} ordusu ${fm(1670)} oldu.`)}
+// bu dünyaya özel tek seferlik ayarlar (fx: kaçı yapıldı): KEROVANYA ordusu 1,67 milyon, BLOKO toprağı KEROVANYA'nın
+function ayar(S){const f=S.fx;S.fx=2;if(S.win||Date.now()>Date.UTC(2026,11,28))return;
+  const K=S.T.kerov,B=S.T.bloko;
+  if(f<1&&K[0]=='kerov'&&K[1]<1670){K[1]=1670;log(S,`${D.kerov[0]} ordusu ${fm(1670)} oldu.`)}
+  if(f<2&&B[0]=='bloko'&&alive(S,'kerov'))adminSet(S,{t:'bloko',o:'kerov',n:B[1],s:B[2]})}
 function resolve(S){
   // bot yok: oyuncusu olmayan ülke emir vermez, eski sürümden kalan bot orduları ve teklifleri geri çekilir
   S.M=S.M.filter(m=>hum(S,m.o)||(back(S,m),false));S.O=S.O.filter(o=>hum(S,o.f));
@@ -276,7 +277,7 @@ const store=(k,v)=>{if(v===null)delete MEM[k];else if(v!==undefined)MEM[k]=JSON.
 function pack(S,max=1e9){const v={ep:S.ep,q:S.q,v:S.v,fx:S.fx,u:S.turn,w:S.win,i:S.i,T:TI.map(t=>[NI.indexOf(S.T[t][0]),S.T[t][1],S.T[t][2]]),N:NI.map(n=>{const N=S.N[n];return[N.g,N.h,N.r,N.c,N.p]}),R:S.R,O:S.O,M:S.M,L:S.L.slice(),h:S.hit||[],l:dead?Math.max(0,Math.round((dead-Date.now())/1000)):-1};
   const z=()=>new TextEncoder().encode(JSON.stringify(v)).length;while(z()>max&&v.L.length)v.L.pop();return v}
 function unpack(p){const I=v=>{if(!Number.isInteger(v)||v<0)throw 0;return v},id=(o,k)=>{if(!has(o,k))throw 0;return k};
-  const S={ep:I(p.ep),q:I(p.q),fx:p.fx?1:0,v:[1,2].includes(p.v)?p.v:0,turn:I(p.u),win:p.w?id(D,p.w):'',i:I(p.i),T:{},N:{},R:{},hit:p.h.filter(t=>has(MAP.t,t)),
+  const S={ep:I(p.ep),q:I(p.q),fx:[1,2].includes(p.fx)?p.fx:0,v:[1,2].includes(p.v)?p.v:0,turn:I(p.u),win:p.w?id(D,p.w):'',i:I(p.i),T:{},N:{},R:{},hit:p.h.filter(t=>has(MAP.t,t)),
     O:p.O.slice(0,200).map(o=>({f:id(D,o.f),t:id(D,o.t),k:o.k=='b'?'b':'i',s:I(o.s)})),
     M:p.M.slice(0,200).map(m=>({i:I(m.i),o:id(D,m.o),f:id(MAP.t,m.f),t:id(MAP.t,m.t),n:I(m.n),e:I(m.e),s:I(m.s)})),
     L:p.L.slice(0,12).map(l=>[I(l[0]),String(l[1]).slice(0,200)])};
@@ -322,7 +323,7 @@ function lead(net){
       const n=P.get(pid);if(!n)return;
       if(m.x){P.delete(pid);seat();rep({out:1});push();return check()}
       if(m.np){if(!/^[0-9a-f]{16}$/.test(m.np))return;S.N[n].p=m.np;const kick=[...P].filter(a=>a[1]==n&&a[0]!=pid).map(a=>a[0]);for(const k of kick){P.delete(k);net.to(k,{out:1,no:'Bu ülkenin şifresi değişti.'})}rep({ok:n,p:m.np,t:'Şifren değişti.'});return push()}
-      if(m.ng){if(!S.win)return;const o=S;S=newGame();S.ep=o.ep+1;S.v=o.v;S.q=o.q;for(const z of NI){S.N[z].p=o.N[z].p;S.N[z].c=o.N[z].c}seat();log(S,'Yeni oyun başladı.');clock();return push()}
+      if(m.ng){if(!S.win)return;const o=S;S=newGame();S.ep=o.ep+1;S.fx=2;S.v=o.v;S.q=o.q;for(const z of NI){S.N[z].p=o.N[z].p;S.N[z].c=o.N[z].c}seat();log(S,'Yeni oyun başladı.');clock();return push()}
       if(m.c){const e=cmd(S,n,m.c);if(e)rep({e});push();S.hit=[];check()}}};
   if(dead<Date.now()+5000)clock();push()}
 function reply(m){if(!m||typeof m!='object')return;
