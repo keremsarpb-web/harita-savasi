@@ -189,13 +189,12 @@ const income=(S,n)=>own(S,n).reduce((a,t)=>a+inc(t),0);
 const army=(S,n)=>own(S,n).reduce((a,t)=>a+S.T[t][1],0)+S.M.reduce((a,m)=>a+(m.o==n?m.n:0),0);
 const rel=(S,a,b)=>S.R[pk(a,b)]||'';
 const log=(S,s)=>{S.L.unshift([S.turn,s]);S.L.length=Math.min(S.L.length,12)};
-const hum=(S,n)=>S.N[n].h||S.N[n].c;// oyuncusu olan ülke: bilgisayar yönetmez
+const hum=(S,n)=>S.N[n].h||S.N[n].c;// en az bir kez oyuncusu olmuş ülke
 const alive=(S,n)=>own(S,n).length>0;
 const defPow=(S,t)=>S.T[t][1]*1.2*(1+.2*S.T[t][2])+3;
 function war(S,a,b){
   S.R[pk(a,b)]='w';S.O=S.O.filter(o=>pk(o.f,o.t)!=pk(a,b));
-  log(S,`${D[a][0]}, ${D[b][0]} ülkesine savaş açtı!`);
-  for(const c of NI)if(c!=a&&!hum(S,c)&&alive(S,c)&&rel(S,b,c)=='i'&&!rel(S,a,c)){S.R[pk(a,c)]='w';log(S,`${D[c][0]} müttefiki için savaşa girdi.`)}}
+  log(S,`${D[a][0]}, ${D[b][0]} ülkesine savaş açtı!`)}
 function accept(S,f,t,k){
   if(k=='b'){delete S.R[pk(f,t)];S.M=S.M.filter(m=>{const e=S.T[m.t][0];if(pk(m.o,e)!=pk(f,t))return true;back(S,m);return false});log(S,`${D[f][0]} ile ${D[t][0]} barış yaptı.`)}
   else{S.R[pk(f,t)]='i';log(S,`${D[f][0]} ile ${D[t][0]} ittifak kurdu.`)}}
@@ -222,11 +221,7 @@ function cmd(S,n,c){
   if(c.k=='b'||c.k=='i'){
     if(c.k=='b'?r!='w':r)return'Bu teklif yapılamaz.';
     if(S.O.some(o=>o.f==n&&o.t==c.t))return'Teklifin zaten bekliyor.';
-    if(hum(S,c.t)){S.O.push({f:n,t:c.t,k:c.k,s:S.turn});return''}
-    const p=army(S,n),q=army(S,c.t),busy=NI.some(z=>rel(S,c.t,z)=='w');
-    const key='q'+c.t;if(me[key]==S.turn)return D[c.t][0]+' bu tur seni dinlemiyor.';me[key]=S.turn;
-    if(Math.random()<(c.k=='b'?(p>q?.8:.35):(busy?.55:.3))){accept(S,n,c.t,c.k);return''}
-    return D[c.t][0]+' teklifi reddetti.'}
+    S.O.push({f:n,t:c.t,k:c.k,s:S.turn});return''}
   return'Bilinmeyen komut.'}
 const fortCost=(S,t)=>40*(S.T[t][2]+1);
 function fight(S,m){
@@ -236,36 +231,18 @@ function fight(S,m){
     S.T[m.t]=[m.o,left,0];
     if(!alive(S,d)){log(S,`${D[d][0]} haritadan silindi.`);S.M=S.M.filter(q=>q.o!=d);S.O=S.O.filter(o=>o.f!=d&&o.t!=d);S.N[m.o].g+=S.N[d].g;S.N[d].g=0;for(const k in S.R)if(k.split('-').includes(d))delete S.R[k]}
   }else{const was=T[1];T[1]=Math.max(1,Math.round(was*Math.sqrt(1-(A/B)**2)));log(S,`${D[d][0]}, ${tn(m.t)} savunmasında ${D[m.o][0]} ordusunu (${fm(m.n)}) yendi.`)}}
-function ai(S,n){
-  const N=S.N[n],mine=own(S,n),foes=NI.filter(z=>z!=n&&alive(S,z)&&rel(S,n,z)=='w');
-  const near=[...new Set(mine.flatMap(t=>TI.filter(u=>S.T[u][0]!=n&&adj(t,u))))];
-  if(foes.length){
-    let best=null;
-    for(const f of mine)for(const t of TI)if(foes.includes(S.T[t][0])){const send=Math.floor(S.T[f][1]*.7),q=send/defPow(S,t)*(adj(f,t)?1:.6);if(send>0&&(!best||q>best.q))best={f,t,n:send,q}}
-    if(best&&best.q>1.15&&!S.M.some(m=>m.o==n&&m.t==best.t))cmd(S,n,{k:'m',f:best.f,t:best.t,n:best.n});
-    for(const z of foes)if(army(S,n)<army(S,z)*.5&&Math.random()<.25){if(hum(S,z)){if(!S.O.some(o=>o.f==n&&o.t==z))S.O.push({f:n,t:z,k:'b',s:S.turn})}else accept(S,n,z,'b')}
-    else if(!hum(S,z)&&Math.random()<.08)accept(S,n,z,'b');
-  }else if(S.turn>2&&Math.random()<.13){
-    const c=near.map(t=>S.T[t][0]).filter(z=>!rel(S,n,z)&&army(S,n)>army(S,z)*1.5);
-    if(c.length)war(S,n,c[Math.floor(Math.random()*c.length)]);
-  }else if(Math.random()<.04){
-    const c=NI.filter(z=>hum(S,z)&&alive(S,z)&&!rel(S,n,z)&&!S.O.some(o=>o.f==n&&o.t==z));
-    if(c.length)S.O.push({f:n,t:c[Math.floor(Math.random()*c.length)],k:'i',s:S.turn})}
-  const risk=t=>TI.filter(u=>adj(t,u)&&rel(S,n,S.T[u][0])=='w').reduce((a,u)=>a+S.T[u][1],1)/(S.T[t][1]+1);
-  const at=mine.sort((a,b)=>risk(b)-risk(a))[0];
-  if(at&&S.T[at][2]<2&&N.g>fortCost(S,at)*2&&Math.random()<.2)cmd(S,n,{k:'f',t:at});
-  if(at&&N.g>0)cmd(S,n,{k:'r',t:at,n:Math.ceil(N.g*.8)})}
 function resolve(S){
+  // bot yok: oyuncusu olmayan ülke emir vermez, eski sürümden kalan bot orduları ve teklifleri geri çekilir
+  S.M=S.M.filter(m=>hum(S,m.o)||(back(S,m),false));S.O=S.O.filter(o=>hum(S,o.f));
   const go=[];S.M=S.M.filter(m=>--m.e>0||(go.push(m),false));
   const hit=[];
   go.sort((a,b)=>(rel(S,a.o,S.T[a.t][0])=='w')-(rel(S,b.o,S.T[b.t][0])=='w')||b.n-a.n);
   for(const m of go){if(!alive(S,m.o)&&!m.n)continue;const e=S.T[m.t][0];
     if(e==m.o||rel(S,m.o,e)=='i')S.T[m.t][1]+=m.n;else if(rel(S,m.o,e)=='w'){fight(S,m);hit.push(m.t)}else back(S,m)}
   S.turn++;S.hit=hit;
-  for(const n of NI){S.N[n].g+=income(S,n);S.N[n].r=0}
+  for(const n of NI){if(hum(S,n))S.N[n].g+=income(S,n);S.N[n].r=0}
   S.O=S.O.filter(o=>S.turn-o.s<(S.N[o.t].h?4:25));
-  for(const n of NI)if(own(S,n).length>=WIN){S.win=n;log(S,`${D[n][0]} dünyaya hükmediyor!`)}
-  if(!S.win)for(const n of NI)if(!hum(S,n)&&alive(S,n))ai(S,n)}
+  for(const n of NI)if(own(S,n).length>=WIN){S.win=n;log(S,`${D[n][0]} dünyaya hükmediyor!`)}}
 
 /* ---------- tek ortak dünya ----------
 Ayrı bir sunucu bilgisayarı yok: o an bağlı olan cihazlardan biri dünyayı yürütür.
@@ -448,7 +425,7 @@ function topbar(){const S=V,t=$('top');t.hidden=false;const n=ME&&S.N[ME],on=NI.
   o('end',()=>play({k:'y'}));o('dur',()=>{$('side').hidden=false;side()});o('reh',()=>info(sel||ME&&own(S,ME)[0]||'shadow'));o('gi',()=>login());o('ng',()=>act({ng:1}))}
 new ResizeObserver(()=>{const h=$('top').offsetHeight+10;$('zoom').style.top=$('toast').style.top=h+'px'}).observe($('top'));
 function sheet(open){const s=$('sheet'),S=V;if(open===undefined&&s.hidden&&sel)return;if(!sel||!S){s.hidden=true;return}
-  s.hidden=false;const t=sel,T=S.T[t],o=T[0],d=D[o],r=ME&&o!=ME?rel(S,ME,o):'',st=S.N[o].h?'Oyuncusu çevrimiçi. ':S.N[o].c?'Oyuncusu şu an yok. ':'Bilgisayar yönetiyor. ';let h=`<div class="hd"><i style="background:${d[1]}"></i><h2>${esc(tn(t))}</h2><button class="x" id="sx" aria-label="Kapat">×</button></div>`;
+  s.hidden=false;const t=sel,T=S.T[t],o=T[0],d=D[o],r=ME&&o!=ME?rel(S,ME,o):'',st=S.N[o].h?'Oyuncusu çevrimiçi. ':S.N[o].c?'Oyuncusu şu an yok. ':'Oyuncusu yok, kendiliğinden hareket etmez. ';let h=`<div class="hd"><i style="background:${d[1]}"></i><h2>${esc(tn(t))}</h2><button class="x" id="sx" aria-label="Kapat">×</button></div>`;
   h+=`<div class="big"><div><b>${fm(T[1])}</b>asker</div><div><b>+${inc(t)}</b>gelir</div><div><b>${T[2]}/3</b>sur</div>${o==ME?'':`<div><b class="${r=='w'?'w':r=='i'?'a':''}">${r=='w'?'Savaş':r=='i'?'Müttefik':'Barış'}</b>durum</div>`}<div><b>${har(t)}</b>verimli arazi</div><div><b>${sev(t)}/5 ${cub(t)}</b>ticaret</div></div><button id="inf">Başarıları, doğası ve mirasları</button>`;
   h+=`<p class="soft">${o!=t?'Sahibi: '+esc(d[0])+'. ':''}${o==ME?'':st}${D[t]?'Gerçek dünyada: '+esc(D[t][5])+(D[t][5].includes('(')?'.':`. Nüfus yaklaşık ${D[t][4]} mn.`):''}</p>`;
   const live=!S.win;if(!ME)h+=`<button class="go" id="ch">Bu ülkeye gir</button>`;
@@ -468,7 +445,7 @@ function sheet(open){const s=$('sheet'),S=V;if(open===undefined&&s.hidden&&sel)r
   if($('rr')){const f=()=>$('rv').textContent=fm(+$('rr').value);$('rr').oninput=f;f();on('rb',()=>play({k:'r',t,n:+$('rr').value}));on('fb',()=>play({k:'f',t}))}
   if($('ms')){const f=()=>$('mv').textContent=fm(+$('mr').value);$('mr').oninput=f;f();on('mb',()=>play({k:'m',f:t,t:$('ms').value,n:+$('mr').value}))}
   if($('as')){const f=()=>{const n=+$('ar').value,q=n/defPow(S,t);$('av').textContent=`${fm(n)} asker. Kazanma ihtimali: ${q<.75?'çok düşük':q<.95?'düşük':q<1.1?'yarı yarıya':q<1.35?'yüksek':'çok yüksek'}`},src=()=>{const m=S.T[$('as').value][1];$('ar').max=m;$('ar').value=Math.ceil(m*.8);f()};$('as').onchange=src;$('ar').oninput=f;src();on('ab',()=>play({k:'m',f:$('as').value,t,n:+$('ar').value}))}
-  s.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{if(['b','i'].includes(b.dataset.k)&&hum(S,o))toast('Teklif gönderildi.');play({k:b.dataset.k,t:o})});
+  s.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{if(['b','i'].includes(b.dataset.k))toast(S.N[o].h?'Teklif gönderildi.':'Teklif gönderildi. Oyuncusu gelince cevaplayabilir.');play({k:b.dataset.k,t:o})});
   s.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>play({k:'c',i:+b.dataset.c}))}
 function side(){const S=V,s=$('side');
   let h=`<div class="hd"><h2>Durum</h2><button class="x" id="qx" aria-label="Kapat">×</button></div>`;
