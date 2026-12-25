@@ -179,7 +179,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 
 /* ---------- oyun kuralları (o an dünyayı yürüten cihazda çalışır) ---------- */
 function newGame(){
-  const S={ep:1,q:0,turn:1,T:{},N:{},R:{},O:[],M:[],L:[],i:1,win:''};
+  const S={ep:1,q:0,v:0,turn:1,T:{},N:{},R:{},O:[],M:[],L:[],i:1,win:''};
   for(const t of TI)S.T[t]=X[t]?[X[t][1],X[t][2],0]:[t,D[t][2],0];
   for(const n of NI)S.N[n]={g:0,h:0,r:0,c:0,p:''};
   for(const n of NI)S.N[n].g=income(S,n);
@@ -211,7 +211,7 @@ function cmd(S,n,c){
     if(S.T[c.f][1]<c.n)return'O kadar askerin yok.';
     const e=S.T[c.t][0],r=e==n?'i':rel(S,n,e);if(!r)return'Önce savaş açmalısın.';
     if(S.M.filter(m=>m.o==n).length>=6)return'Aynı anda en fazla 6 ordu yola çıkar.';
-    S.T[c.f][1]-=c.n;S.M.push({i:S.i++,o:n,f:c.f,t:c.t,n:c.n,e:adj(c.f,c.t)?1:2,s:S.turn});return''}
+    S.T[c.f][1]-=c.n;S.M.push({i:S.i++,o:n,f:c.f,t:c.t,n:c.n,e:adj(c.f,c.t)?1:2,s:S.turn});quick(S);return''}
   if(c.k=='c'){const j=S.M.findIndex(m=>m.i===c.i&&m.o==n&&m.s==S.turn);if(j<0)return'Bu ordu artık geri dönemez.';back(S,S.M[j]);S.M.splice(j,1);return''}
   if(!has(S.N,c.t)||c.t==n||!alive(S,c.t))return'Geçersiz ülke.';
   const r=rel(S,n,c.t);
@@ -231,6 +231,14 @@ function fight(S,m){
     S.T[m.t]=[m.o,left,0];
     if(!alive(S,d)){log(S,`${D[d][0]} haritadan silindi.`);S.M=S.M.filter(q=>q.o!=d);S.O=S.O.filter(o=>o.f!=d&&o.t!=d);S.N[m.o].g+=S.N[d].g;S.N[d].g=0;for(const k in S.R)if(k.split('-').includes(d))delete S.R[k]}
   }else{const was=T[1];T[1]=Math.max(1,Math.round(was*Math.sqrt(1-(A/B)**2)));log(S,`${D[d][0]}, ${tn(m.t)} savunmasında ${D[m.o][0]} ordusunu (${fm(m.n)}) yendi.`)}}
+function winner(S){if(!S.win)for(const n of NI)if(own(S,n).length>=WIN){S.win=n;log(S,`${D[n][0]} dünyaya hükmediyor!`)}}
+// hızlı oyunda (3x, 9x) saldırılar tur sonunu beklemeden sonuçlanır
+function quick(S){
+  if(!S.v||S.win)return;
+  const go=S.M.filter(m=>rel(S,m.o,S.T[m.t][0])=='w').sort((a,b)=>b.n-a.n);S.M=S.M.filter(m=>!go.includes(m));
+  for(const m of go){if(!alive(S,m.o))continue;const e=S.T[m.t][0];
+    if(rel(S,m.o,e)=='w'){fight(S,m);S.hit=[...(S.hit||[]),m.t]}else if(e==m.o)S.T[m.t][1]+=m.n;else back(S,m)}
+  winner(S)}
 function resolve(S){
   // bot yok: oyuncusu olmayan ülke emir vermez, eski sürümden kalan bot orduları ve teklifleri geri çekilir
   S.M=S.M.filter(m=>hum(S,m.o)||(back(S,m),false));S.O=S.O.filter(o=>hum(S,o.f));
@@ -242,12 +250,13 @@ function resolve(S){
   S.turn++;S.hit=hit;
   for(const n of NI){if(hum(S,n))S.N[n].g+=income(S,n);S.N[n].r=0}
   S.O=S.O.filter(o=>S.turn-o.s<(S.N[o.t].h?4:25));
-  for(const n of NI)if(own(S,n).length>=WIN){S.win=n;log(S,`${D[n][0]} dünyaya hükmediyor!`)}}
+  winner(S)}
 
 /* ---------- tek ortak dünya ----------
 Ayrı bir sunucu bilgisayarı yok: o an bağlı olan cihazlardan biri dünyayı yürütür.
 O çıkınca başka bir cihaz son durumdan devam eder; durum her cihazda da saklanır. */
-const WORLD='harita-savasi-dc07894d6d',TURN=90;
+const WORLD='harita-savasi-dc07894d6d';
+const HIZ=[[90,'1x'],[30,'3x'],[10,'9x']];// tur süresi (sn), ad
 const ADMIN='249d0276ebe3a69a';// admin kodunun özeti; kodun kendisi burada yazmaz
 let ADM=false,ACODE='';
 let H=null,V=null,ME='',NET=null,dead=0,want=null,gen=0,tries=0;
@@ -258,10 +267,10 @@ function hash(n,p){let o='';for(const k of[1,2]){let a=0xdeadbeef^k,b=0x41c6ce57
 try{localStorage.removeItem('hs-dunya');localStorage.removeItem('hs-giris')}catch{}
 const MEM={};// tarayıcı kaydetmeye izin vermezse bellekte tut
 const store=(k,v)=>{if(v===null)delete MEM[k];else if(v!==undefined)MEM[k]=JSON.stringify(v);try{v===undefined?0:v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return JSON.parse(localStorage.getItem(k))}catch{return MEM[k]?JSON.parse(MEM[k]):null}};
-function pack(S,max=1e9){const v={ep:S.ep,q:S.q,u:S.turn,w:S.win,i:S.i,T:TI.map(t=>[NI.indexOf(S.T[t][0]),S.T[t][1],S.T[t][2]]),N:NI.map(n=>{const N=S.N[n];return[N.g,N.h,N.r,N.c,N.p]}),R:S.R,O:S.O,M:S.M,L:S.L.slice(),h:S.hit||[],l:dead?Math.max(0,Math.round((dead-Date.now())/1000)):-1};
+function pack(S,max=1e9){const v={ep:S.ep,q:S.q,v:S.v,u:S.turn,w:S.win,i:S.i,T:TI.map(t=>[NI.indexOf(S.T[t][0]),S.T[t][1],S.T[t][2]]),N:NI.map(n=>{const N=S.N[n];return[N.g,N.h,N.r,N.c,N.p]}),R:S.R,O:S.O,M:S.M,L:S.L.slice(),h:S.hit||[],l:dead?Math.max(0,Math.round((dead-Date.now())/1000)):-1};
   const z=()=>new TextEncoder().encode(JSON.stringify(v)).length;while(z()>max&&v.L.length)v.L.pop();return v}
 function unpack(p){const I=v=>{if(!Number.isInteger(v)||v<0)throw 0;return v},id=(o,k)=>{if(!has(o,k))throw 0;return k};
-  const S={ep:I(p.ep),q:I(p.q),turn:I(p.u),win:p.w?id(D,p.w):'',i:I(p.i),T:{},N:{},R:{},hit:p.h.filter(t=>has(MAP.t,t)),
+  const S={ep:I(p.ep),q:I(p.q),v:[1,2].includes(p.v)?p.v:0,turn:I(p.u),win:p.w?id(D,p.w):'',i:I(p.i),T:{},N:{},R:{},hit:p.h.filter(t=>has(MAP.t,t)),
     O:p.O.slice(0,200).map(o=>({f:id(D,o.f),t:id(D,o.t),k:o.k=='b'?'b':'i',s:I(o.s)})),
     M:p.M.slice(0,200).map(m=>({i:I(m.i),o:id(D,m.o),f:id(MAP.t,m.f),t:id(MAP.t,m.t),n:I(m.n),e:I(m.e),s:I(m.s)})),
     L:p.L.slice(0,12).map(l=>[I(l[0]),String(l[1]).slice(0,200)])};
@@ -288,7 +297,7 @@ function lead(net){
   const P=new Map,bad=new Map,AD=new Set;
   const seat=()=>{for(const n of NI)S.N[n].h=[...P.values()].includes(n)?1:0};
   const push=()=>{S.q++;const v=pack(S);net.cast(v);got(v)};
-  const clock=()=>{dead=S.win?0:Date.now()+TURN*1000};
+  const clock=()=>{dead=S.win?0:Date.now()+HIZ[S.v][0]*1000};
   const next=()=>{resolve(S);clock();push();S.hit=[]};
   const check=()=>{const h=NI.filter(n=>S.N[n].h&&alive(S,n));if(!S.win&&h.length&&h.every(n=>S.N[n].r))next()};
   H={next,push,leave(pid){AD.delete(pid);if(P.delete(pid)){seat();push();check()}},
@@ -302,11 +311,13 @@ function lead(net){
         bad.delete('a'+pid);AD.add(pid);return rep({ad:1})}
       if(m.aq){AD.delete(pid);return}
       if(m.as){if(!AD.has(pid))return rep({e:'Önce admin kodunu gir.',ad:0});const e=adminSet(S,m.as);if(e)return rep({e});rep({e:'Kaydedildi.'});push();return check()}
+      if('v' in m){if(!P.has(pid)&&!AD.has(pid))return rep({e:'Hızı değiştirmek için önce ülkene gir.'});if(![0,1,2].includes(m.v)||m.v==S.v)return;
+        S.v=m.v;log(S,`${P.has(pid)?D[P.get(pid)][0]:'Yönetici'} oyun hızını ${HIZ[S.v][1]} yaptı.`);quick(S);clock();push();S.hit=[];return}
       const n=P.get(pid);if(!n)return;
       if(m.x){P.delete(pid);seat();rep({out:1});push();return check()}
       if(m.np){if(!/^[0-9a-f]{16}$/.test(m.np))return;S.N[n].p=m.np;const kick=[...P].filter(a=>a[1]==n&&a[0]!=pid).map(a=>a[0]);for(const k of kick){P.delete(k);net.to(k,{out:1,no:'Bu ülkenin şifresi değişti.'})}rep({ok:n,p:m.np,t:'Şifren değişti.'});return push()}
-      if(m.ng){if(!S.win)return;const o=S;S=newGame();S.ep=o.ep+1;S.q=o.q;for(const z of NI){S.N[z].p=o.N[z].p;S.N[z].c=o.N[z].c}seat();log(S,'Yeni oyun başladı.');clock();return push()}
-      if(m.c){const e=cmd(S,n,m.c);if(e)rep({e});push();check()}}};
+      if(m.ng){if(!S.win)return;const o=S;S=newGame();S.ep=o.ep+1;S.v=o.v;S.q=o.q;for(const z of NI){S.N[z].p=o.N[z].p;S.N[z].c=o.N[z].c}seat();log(S,'Yeni oyun başladı.');clock();return push()}
+      if(m.c){const e=cmd(S,n,m.c);if(e)rep({e});push();S.hit=[];check()}}};
   if(dead<Date.now()+5000)clock();push()}
 function reply(m){if(!m||typeof m!='object')return;
   if(m.ad!==undefined){ADM=!!m.ad;if(!ADM)ACODE='';else toast('Yönetici girişi açık. Düzenlemek için haritada bir ülkeye dokun.');render(null);sheet();if(!$('side').hidden)side()}
@@ -412,16 +423,16 @@ function paint(){const S=V;for(const t of TI){const p=$('t-'+t);p.setAttribute('
   setView()}
 function render(old){
   if(!V)return;
-  if(old&&old.turn!=V.turn)for(const t of V.hit){const p=$('t-'+t);p.classList.remove('hit');void p.getBoundingClientRect();p.classList.add('hit')}
+  if(old&&(old.turn!=V.turn||old.q!=V.q))for(const t of V.hit){const p=$('t-'+t);p.classList.remove('hit');void p.getBoundingClientRect();p.classList.add('hit')}
   paint();topbar();if(!$('side').hidden&&!$('side').contains(document.activeElement?.closest?.('input')))side();
   // kaydırıcı kullanılırken sayfayı bozma
   if((!old||old.turn!=V.turn||sig(old)!=sig(V))&&!$('af')?.contains(document.activeElement))sheet();
   if(old){const o=V.O.find(o=>o.t==ME&&!old.O.some(q=>q.f==o.f&&q.t==o.t));if(o)toast(D[o.f][0]+(o.k=='b'?' barış':' ittifak')+' teklif etti. "Durum"a bak.');
     if(old.L[0]?.[1]!=V.L[0]?.[1]&&V.L[0]&&!o)toast(String(V.L[0][1]));}
   if(V.win&&!old?.win)toast(D[V.win][0]+' oyunu kazandı!')}
-const sig=S=>sel?JSON.stringify([S.T[sel],ME&&S.N[ME].g,ME&&S.R[pk(ME,S.T[sel][0])],S.N[S.T[sel][0]].h,S.M.length,S.O]):'';
+const sig=S=>sel?JSON.stringify([S.v,S.T[sel],ME&&S.N[ME].g,ME&&S.R[pk(ME,S.T[sel][0])],S.N[S.T[sel][0]].h,S.M.length,S.O]):'';
 function topbar(){const S=V,t=$('top');t.hidden=false;const n=ME&&S.N[ME],on=NI.filter(z=>S.N[z].h).length;
-  t.innerHTML=`<b class="n">${ME?esc(D[ME][0]):'Harita Savaşı'}</b>${n?`<span class="st">Para <b>${n.g}</b> (+${income(S,ME)})</span><span class="st">Ordu <b>${fm(army(S,ME))}</b></span><span class="st">Toprak <b>${own(S,ME).length}/${WIN}</b></span>`:''}<span class="st">Tur <b>${S.turn}</b>${dead?' · <b id="tm"></b>':''}</span><span class="st"><b>${on}</b> çevrimiçi</span><span class="r"><button id="reh">Rehber</button><button id="dur">Durum${S.O.some(o=>o.t==ME)?' •':''}</button>${!ME?'<button class="go" id="gi">Giriş yap</button>':S.win?'<button class="go" id="ng">Yeni oyun</button>':alive(S,ME)?`<button class="go" id="end">${n.r?'Bekleniyor…':'Turu bitir'}</button>`:''}</span>`;
+  t.innerHTML=`<b class="n">${ME?esc(D[ME][0]):'Harita Savaşı'}</b>${n?`<span class="st">Para <b>${n.g}</b> (+${income(S,ME)})</span><span class="st">Ordu <b>${fm(army(S,ME))}</b></span><span class="st">Toprak <b>${own(S,ME).length}/${WIN}</b></span>`:''}<span class="st">Tur <b>${S.turn}</b>${dead?' · <b id="tm"></b>':''}${S.v?` · <b>${HIZ[S.v][1]}</b>`:''}</span><span class="st"><b>${on}</b> çevrimiçi</span><span class="r"><button id="reh">Rehber</button><button id="dur">Durum${S.O.some(o=>o.t==ME)?' •':''}</button>${!ME?'<button class="go" id="gi">Giriş yap</button>':S.win?'<button class="go" id="ng">Yeni oyun</button>':alive(S,ME)?`<button class="go" id="end">${n.r?'Bekleniyor…':'Turu bitir'}</button>`:''}</span>`;
   const o=(i,f)=>{if($(i))$(i).onclick=f};
   o('end',()=>play({k:'y'}));o('dur',()=>{$('side').hidden=false;side()});o('reh',()=>info(sel||ME&&own(S,ME)[0]||'shadow'));o('gi',()=>login());o('ng',()=>act({ng:1}))}
 new ResizeObserver(()=>{const h=$('top').offsetHeight+10;$('zoom').style.top=$('toast').style.top=h+'px'}).observe($('top'));
@@ -435,7 +446,7 @@ function sheet(open){const s=$('sheet'),S=V;if(open===undefined&&s.hidden&&sel)r
       h+=`<fieldset><div class="row"><span>Asker al: <b id="rv"></b></span></div><input type="range" id="rr" min="1" max="${Math.max(1,g)}" value="${Math.max(1,g)}" aria-label="Alınacak asker"><div class="row"><button class="dk" id="rb" ${g?'':'disabled'}>Orduya al</button><button id="fb" ${T[2]>2||g<fortCost(S,t)?'disabled':''}>${T[2]>2?'Sur tamam':'Sur yap ('+fortCost(S,t)+' para)'}</button></div></fieldset>`;
       if(to.length)h+=`<fieldset><label>Takviye gönder<select id="ms">${to.map(u=>`<option value="${u}">${esc(tn(u))}, ${adj(t,u)?1:2} tur</option>`).join('')}</select></label><span id="mv"></span><input type="range" id="mr" min="1" max="${Math.max(1,T[1])}" value="${Math.ceil(T[1]/2)}" aria-label="Gönderilecek asker"><button id="mb" ${T[1]?'':'disabled'}>Yola çıkar</button></fieldset>`}
     else if(r=='w'){const fr=own(S,ME).filter(u=>S.T[u][1]>0).sort((a,b)=>adj(t,b)-adj(t,a)||S.T[b][1]-S.T[a][1]);
-      h+=fr.length?`<fieldset><label>Ordunun çıkacağı yer<select id="as">${fr.map(u=>`<option value="${u}">${esc(tn(u))}, ${fm(S.T[u][1])}, ${adj(t,u)?1:2} tur</option>`).join('')}</select></label><span id="av"></span><input type="range" id="ar" min="1" max="1" aria-label="Saldıracak asker"><button class="go" id="ab">Saldır</button></fieldset>`:'<p>Gönderecek askerin yok.</p>';
+      h+=fr.length?`<fieldset><label>Ordunun çıkacağı yer<select id="as">${fr.map(u=>`<option value="${u}">${esc(tn(u))}, ${fm(S.T[u][1])}, ${S.v?'hemen':(adj(t,u)?1:2)+' tur'}</option>`).join('')}</select></label><span id="av"></span><input type="range" id="ar" min="1" max="1" aria-label="Saldıracak asker"><button class="go" id="ab">Saldır</button></fieldset>`:'<p>Gönderecek askerin yok.</p>';
       h+=`<button data-k="b">Barış teklif et</button>`}
     else if(r=='i')h+=`<button data-k="x">İttifakı boz</button>`;
     else h+=`<div class="row"><button class="go" data-k="w">Savaş aç</button><button data-k="i">İttifak teklif et</button></div>`;
@@ -450,6 +461,7 @@ function sheet(open){const s=$('sheet'),S=V;if(open===undefined&&s.hidden&&sel)r
   s.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>play({k:'c',i:+b.dataset.c}))}
 function side(){const S=V,s=$('side');
   let h=`<div class="hd"><h2>Durum</h2><button class="x" id="qx" aria-label="Kapat">×</button></div>`;
+  h+=`<div style="display:grid;gap:6px"><h2 style="font-size:20px">Oyun hızı</h2><div class="tb">${HIZ.map((z,i)=>`<button data-v="${i}" aria-selected="${i==S.v}" aria-pressed="${i==S.v}">${z[1]}<br><small>${z[0]} sn</small></button>`).join('')}</div><p class="soft">${ME||ADM?'Herkes için değişir. 3x ve 9x hızda saldırılar anında sonuçlanır.':'Değiştirmek için ülkene gir.'}</p></div>`;
   h+=S.O.filter(o=>o.t==ME).map(o=>`<div class="off"><span><b>${esc(D[o.f][0])}</b> ${o.k=='b'?'barış':'ittifak'} teklif ediyor.</span><div class="row"><button class="dk" data-y="${o.f}">Kabul et</button><button data-n="${o.f}">Reddet</button></div></div>`).join('');
   h+=`<div><h2 style="font-size:20px">Haberler</h2>${S.L.map(l=>`<p style="font-size:15px;padding:4px 0"><span class="soft">Tur ${+l[0]}</span> ${esc(l[1])}</p>`).join('')}</div>`;
   h+=`<div><h2 style="font-size:20px">Ülkeler</h2>${NI.filter(n=>alive(S,n)).sort((a,b)=>own(S,b).length-own(S,a).length||army(S,b)-army(S,a)).map(n=>{const r=ME&&n!=ME?rel(S,ME,n):'';return`<button class="rk" data-g="${n}"><i style="background:${D[n][1]}"></i><span>${esc(D[n][0])}${S.N[n].h?' <em class="a">çevrimiçi</em>':''}${r?` <em class="${r=='w'?'w':'a'}">${r=='w'?'savaş':'müttefik'}</em>`:''}</span><em>${own(S,n).length} toprak, ${fm(army(S,n))}</em></button>`}).join('')}</div>`;
@@ -458,6 +470,7 @@ function side(){const S=V,s=$('side');
   const y=s.scrollTop;s.innerHTML=h;s.scrollTop=y;
   if($('adf'))$('adf').onsubmit=e=>{e.preventDefault();const k=$('adk').value;$('adk').blur();if(k.trim())admin(k)};if($('ax'))$('ax').onclick=()=>{ADM=false;ACODE='';act({aq:1});side();sheet()};
   $('qx').onclick=()=>s.hidden=true;if($('pf')){$('pf').onsubmit=e=>{e.preventDefault();const v=$('yeni').value.trim();if(v.length<4)return toast('Şifre en az 4 karakter olmalı.');act({np:hash(ME,v)});$('yeni').value='';$('yeni').blur()};$('ext').onclick=()=>{s.hidden=true;act({x:1})}}
+  s.querySelectorAll('[data-v]').forEach(b=>{b.disabled=!ME&&!ADM;b.onclick=()=>act({v:+b.dataset.v})});
   s.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>play({k:'o',t:b.dataset.y,y:1}));s.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>play({k:'o',t:b.dataset.n,y:0}));
   s.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{s.hidden=true;const t=own(V,b.dataset.g)[0];if(t){centre(t,Math.max(view.k,1));pick(t)}})}
 
