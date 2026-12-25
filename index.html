@@ -181,7 +181,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 
 /* ---------- oyun kuralları (o an dünyayı yürüten cihazda çalışır) ---------- */
 function newGame(){
-  const S={ep:1,q:0,v:0,fx:3,turn:1,T:{},N:{},R:{},O:[],M:[],L:[],i:1,win:''};
+  const S={ep:1,q:0,v:0,turn:1,T:{},N:{},R:{},O:[],M:[],L:[],i:1,win:''};
   for(const t of TI)S.T[t]=X[t]?[X[t][1],X[t][2],0]:[t,D[t][2],0];
   for(const n of NI)S.N[n]={g:0,h:0,r:0,c:0,p:''};
   for(const n of NI)S.N[n].g=income(S,n);
@@ -241,15 +241,6 @@ function quick(S){
   for(const m of go){if(!alive(S,m.o))continue;const e=S.T[m.t][0];
     if(rel(S,m.o,e)=='w'){fight(S,m);S.hit=[...(S.hit||[]),m.t]}else if(e==m.o)S.T[m.t][1]+=m.n;else back(S,m)}
   winner(S)}
-// tek seferlik düzeltme: VİDEOART ve ABKR toprakları geri verilir, oradaki ordu evine döner (fx: yapılanlar)
-function onar(S){
-  [['videoart',1],['abkr',2]].forEach(([k,bit])=>{
-    if(S.fx&bit)return;S.fx|=bit;const o=S.T[k][0],n=S.T[k][1];
-    if(o==k||S.win||Date.now()>Date.UTC(2026,11,28))return;
-    const L=own(S,o).filter(t=>t!=k),h=L.includes(o)?o:L[0];if(!h)return;
-    S.T[k]=[k,D[k][2],0];S.T[h][1]+=n;delete S.R[pk(o,k)];
-    S.M=S.M.filter(m=>m.o!=o||m.t!=k||(back(S,m),false));
-    log(S,`${D[k][0]} geri döndü. ${D[o][0]} ordusu (${fm(n)}) evine çekildi.`)})}
 function resolve(S){
   // bot yok: oyuncusu olmayan ülke emir vermez, eski sürümden kalan bot orduları ve teklifleri geri çekilir
   S.M=S.M.filter(m=>hum(S,m.o)||(back(S,m),false));S.O=S.O.filter(o=>hum(S,o.f));
@@ -266,7 +257,7 @@ function resolve(S){
 /* ---------- tek ortak dünya ----------
 Ayrı bir sunucu bilgisayarı yok: o an bağlı olan cihazlardan biri dünyayı yürütür.
 O çıkınca başka bir cihaz son durumdan devam eder; durum her cihazda da saklanır. */
-const WORLD='harita-savasi-dc07894d6d';
+const WORLD='harita-savasi-a66de6bab8';
 const HIZ=[[90,'1x'],[30,'3x'],[10,'9x']];// tur süresi (sn), ad
 const ADMIN='249d0276ebe3a69a';// admin kodunun özeti; kodun kendisi burada yazmaz
 let ADM=false,ACODE='';
@@ -275,13 +266,13 @@ const inClaude=()=>typeof window.claude?.use=='function';
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),limit=(p,ms)=>Promise.race([p,new Promise((_,n)=>setTimeout(()=>n(Error('timeout')),ms))]);
 // Basit özet: arkadaş arası koruma içindir, gerçek güvenlik sağlamaz.
 function hash(n,p){let o='';for(const k of[1,2]){let a=0xdeadbeef^k,b=0x41c6ce57^k;for(const c of n+':'+p){const x=c.codePointAt(0);a=Math.imul(a^x,2654435761);b=Math.imul(b^x,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);o+=(a>>>0).toString(16).padStart(8,'0')}return o}
-try{localStorage.removeItem('hs-dunya');localStorage.removeItem('hs-giris')}catch{}
+try{for(const k of['hs-dunya','hs-giris','hs-dunya-2','hs-giris-2'])localStorage.removeItem(k)}catch{}
 const MEM={};// tarayıcı kaydetmeye izin vermezse bellekte tut
 const store=(k,v)=>{if(v===null)delete MEM[k];else if(v!==undefined)MEM[k]=JSON.stringify(v);try{v===undefined?0:v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return JSON.parse(localStorage.getItem(k))}catch{return MEM[k]?JSON.parse(MEM[k]):null}};
-function pack(S,max=1e9){const v={ep:S.ep,q:S.q,v:S.v,fx:S.fx,u:S.turn,w:S.win,i:S.i,T:TI.map(t=>[NI.indexOf(S.T[t][0]),S.T[t][1],S.T[t][2]]),N:NI.map(n=>{const N=S.N[n];return[N.g,N.h,N.r,N.c,N.p]}),R:S.R,O:S.O,M:S.M,L:S.L.slice(),h:S.hit||[],l:dead?Math.max(0,Math.round((dead-Date.now())/1000)):-1};
+function pack(S,max=1e9){const v={ep:S.ep,q:S.q,v:S.v,u:S.turn,w:S.win,i:S.i,T:TI.map(t=>[NI.indexOf(S.T[t][0]),S.T[t][1],S.T[t][2]]),N:NI.map(n=>{const N=S.N[n];return[N.g,N.h,N.r,N.c,N.p]}),R:S.R,O:S.O,M:S.M,L:S.L.slice(),h:S.hit||[],l:dead?Math.max(0,Math.round((dead-Date.now())/1000)):-1};
   const z=()=>new TextEncoder().encode(JSON.stringify(v)).length;while(z()>max&&v.L.length)v.L.pop();return v}
 function unpack(p){const I=v=>{if(!Number.isInteger(v)||v<0)throw 0;return v},id=(o,k)=>{if(!has(o,k))throw 0;return k};
-  const S={ep:I(p.ep),q:I(p.q),fx:[1,2,3].includes(p.fx)?p.fx:0,v:[1,2].includes(p.v)?p.v:0,turn:I(p.u),win:p.w?id(D,p.w):'',i:I(p.i),T:{},N:{},R:{},hit:p.h.filter(t=>has(MAP.t,t)),
+  const S={ep:I(p.ep),q:I(p.q),v:[1,2].includes(p.v)?p.v:0,turn:I(p.u),win:p.w?id(D,p.w):'',i:I(p.i),T:{},N:{},R:{},hit:p.h.filter(t=>has(MAP.t,t)),
     O:p.O.slice(0,200).map(o=>({f:id(D,o.f),t:id(D,o.t),k:o.k=='b'?'b':'i',s:I(o.s)})),
     M:p.M.slice(0,200).map(m=>({i:I(m.i),o:id(D,m.o),f:id(MAP.t,m.f),t:id(MAP.t,m.t),n:I(m.n),e:I(m.e),s:I(m.s)})),
     L:p.L.slice(0,12).map(l=>[I(l[0]),String(l[1]).slice(0,200)])};
@@ -291,7 +282,7 @@ function unpack(p){const I=v=>{if(!Number.isInteger(v)||v<0)throw 0;return v},id
   return S}
 const newer=(a,b)=>a.ep>b.ep||a.ep==b.ep&&a.q>b.q;
 function got(p){let S;try{S=unpack(p)}catch{return false}
-  const old=V;V=S;if(!H)dead=p.l<0?0:Date.now()+p.l*1000;store('hs-dunya-2',p);render(old);return true}
+  const old=V;V=S;if(!H)dead=p.l<0?0:Date.now()+p.l*1000;store('hs-dunya-3',p);render(old);return true}
 
 /* dünyayı yürüten cihaz */
 function adminSet(S,c){
@@ -302,9 +293,9 @@ function adminSet(S,c){
   else log(S,`Yönetici ${tn(c.t)} ordusunu düzenledi.`);
   return''}
 function lead(net){
-  let S;try{S=unpack(store('hs-dunya-2'))}catch{S=newGame();log(S,'Yeni dünya kuruldu.')}
+  let S;try{S=unpack(store('hs-dunya-3'))}catch{S=newGame();log(S,'Yeni dünya kuruldu.')}
   if(V&&newer(V,S))S=structuredClone(V);
-  onar(S);for(const n of NI)S.N[n].h=0;
+  for(const n of NI)S.N[n].h=0;
   const P=new Map,bad=new Map,AD=new Set;
   const seat=()=>{for(const n of NI)S.N[n].h=[...P.values()].includes(n)?1:0};
   const push=()=>{S.q++;const v=pack(S);net.cast(v);got(v)};
@@ -313,7 +304,7 @@ function lead(net){
   const check=()=>{const h=NI.filter(n=>S.N[n].h&&alive(S,n));if(!S.win&&h.length&&h.every(n=>S.N[n].r))next()};
   H={next,push,leave(pid){AD.delete(pid);if(P.delete(pid)){seat();push();check()}},
     msg(pid,m,rep){
-      if(m.S){try{const o=unpack(m.S);if(newer(o,S)){S=o;onar(S);seat();clock();push()}}catch{}return}
+      if(m.S){try{const o=unpack(m.S);if(newer(o,S)){S=o;seat();clock();push()}}catch{}return}
       if(m.l){if(!has(D,m.l))return;const b=bad.get(pid)||[0,0];if(b[0]>=5&&Date.now()<b[1])return rep({no:'Çok fazla yanlış deneme. 30 saniye bekle.'});
         if(m.p!==(S.N[m.l].p||hash(m.l,'1234'))){bad.set(pid,[b[0]>=5?1:b[0]+1,Date.now()+30000]);return rep({no:'Şifre yanlış.'})}
         bad.delete(pid);P.set(pid,m.l);S.N[m.l].c=1;seat();rep({ok:m.l,p:m.p});push();return}
@@ -333,8 +324,8 @@ function lead(net){
 function reply(m){if(!m||typeof m!='object')return;
   if(m.ad!==undefined){ADM=!!m.ad;if(!ADM)ACODE='';else toast('Yönetici girişi açık. Düzenlemek için haritada bir ülkeye dokun.');render(null);sheet();if(!$('side').hidden)side()}
   if(m.e)toast(String(m.e));if(m.no)say(String(m.no),1);
-  if(m.out){ME='';want=store('hs-giris-2',null);sel='';render(null);sheet();$('home').hidden=false}
-  if(has(D,m.ok)){const first=ME!=m.ok;ME=m.ok;want=store('hs-giris-2',{n:ME,p:String(m.p)});if(m.t)toast(m.t);if(first){say('');$('home').hidden=true;$('sifre').value='';render(null);const t=V&&own(V,ME)[0];if(t){const[w,h]=size();centre(t,Math.max(w/W,h*.78/HH))}else toast('Ülken haritadan silinmiş. Yeni oyunu bekle ya da başka ülkeye gir.')}}}
+  if(m.out){ME='';want=store('hs-giris-3',null);sel='';render(null);sheet();$('home').hidden=false}
+  if(has(D,m.ok)){const first=ME!=m.ok;ME=m.ok;want=store('hs-giris-3',{n:ME,p:String(m.p)});if(m.t)toast(m.t);if(first){say('');$('home').hidden=true;$('sifre').value='';render(null);const t=V&&own(V,ME)[0];if(t){const[w,h]=size();centre(t,Math.max(w/W,h*.78/HH))}else toast('Ülken haritadan silinmiş. Yeni oyunu bekle ya da başka ülkeye gir.')}}}
 function act(m){if(H)H.msg('me',m,reply);else if(NET?.send)NET.send(m);else toast('Bağlantı bekleniyor…')}
 const play=c=>act({c});
 function admin(k){if(inClaude()&&!H)return toast('Yönetici girişi yalnızca normal tarayıcıda çalışır.');ACODE=k.trim().toUpperCase();act({ak:ACODE});setTimeout(()=>{if(ACODE&&!ADM)toast('Yanıt gelmedi. Dünyayı yürüten oyuncunun da yeni sürümü açması gerekiyor.')},5000)}
@@ -346,7 +337,7 @@ async function connect(){const me=++gen,live=()=>me==gen;drop();net('Dünyaya ba
     try{if(inClaude())await viaRoom(live);else if(!window.RTCPeerConnection)alone('Bu tarayıcı çevrimiçi oyunu açamıyor, yalnız oynuyorsun. Chrome ya da Safari ile açabilirsin.');else await viaPeer(live);if(live())ready();return}
     catch(e){if(!live())return;drop();if(++tries>3)say('Dünyaya hâlâ bağlanılıyor… İnternetini kontrol et. Dünyayı yürüten oyuncu yeni çıktıysa 1 dakika sürebilir.');await wait(800+Math.random()*1500)}}}
 // istemci olunca: elimizdeki dünya daha ilerideyse gönder
-function follow(send){const mine=store('hs-dunya-2');let one=0;return p=>{if(!got(p))return;if(!one){one=1;try{if(mine&&newer(unpack(mine),V))send({S:mine})}catch{}}}}
+function follow(send){const mine=store('hs-dunya-3');let one=0;return p=>{if(!got(p))return;if(!one){one=1;try{if(mine&&newer(unpack(mine),V))send({S:mine})}catch{}}}}
 function loadPeer(){return window.Peer?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js';s.onload=ok;s.onerror=()=>{s.remove();no(Error('lib'))};document.head.append(s)})}
 async function viaPeer(live){
   await loadPeer();const opt=window.PEER_OPT||{};
@@ -505,7 +496,7 @@ function login(n){if(n)$('ulke').value=n;$('home').hidden=false;$('sifre').value
 $('ulke').innerHTML=NI.map(n=>`<option value="${n}">${esc(D[n][0])}</option>`).join('');
 $('izle').onclick=()=>{$('home').hidden=true};
 $('hf').onsubmit=e=>{e.preventDefault();const n=$('ulke').value;act({l:n,p:hash(n,$('sifre').value.trim())})};
-want=store('hs-giris-2');if(want&&!has(D,want.n))want=null;if(want)$('ulke').value=want.n;
+want=store('hs-giris-3');if(want&&!has(D,want.n))want=null;if(want)$('ulke').value=want.n;
 {paint();const[w,h]=size();view.k=Math.max(w/W,h/HH);view.x=(w-W*view.k)/2;setView()}
 $('gir').disabled=true;connect();
 </script></body></html>
