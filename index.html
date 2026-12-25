@@ -181,7 +181,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 
 /* ---------- oyun kuralları (o an dünyayı yürüten cihazda çalışır) ---------- */
 function newGame(){
-  const S={ep:1,q:0,v:0,turn:1,T:{},N:{},R:{},O:[],M:[],L:[],i:1,win:''};
+  const S={ep:1,q:0,v:0,fx:1,turn:1,T:{},N:{},R:{},O:[],M:[],L:[],i:1,win:''};
   for(const t of TI)S.T[t]=X[t]?[X[t][1],X[t][2],0]:[t,D[t][2],0];
   for(const n of NI)S.N[n]={g:0,h:0,r:0,c:0,p:''};
   for(const n of NI)S.N[n].g=income(S,n);
@@ -241,6 +241,14 @@ function quick(S){
   for(const m of go){if(!alive(S,m.o))continue;const e=S.T[m.t][0];
     if(rel(S,m.o,e)=='w'){fight(S,m);S.hit=[...(S.hit||[]),m.t]}else if(e==m.o)S.T[m.t][1]+=m.n;else back(S,m)}
   winner(S)}
+// tek seferlik düzeltme: VİDEOART toprağı KEROVANYA'dan geri verilir, oradaki ordu evine döner
+function onar(S){
+  if(S.fx)return;S.fx=1;const T=S.T.videoart;
+  if(T[0]!='kerov'||S.win||Date.now()>Date.UTC(2026,11,28))return;
+  const n=T[1],h=own(S,'kerov').find(t=>t=='kerov')||own(S,'kerov').find(t=>t!='videoart');if(!h)return;
+  S.T.videoart=['videoart',D.videoart[2],0];S.T[h][1]+=n;delete S.R[pk('kerov','videoart')];
+  S.M=S.M.filter(m=>m.o!='kerov'||m.t!='videoart'||(back(S,m),false));
+  log(S,`${D.videoart[0]} geri döndü. ${D.kerov[0]} ordusu (${fm(n)}) evine çekildi.`)}
 function resolve(S){
   // bot yok: oyuncusu olmayan ülke emir vermez, eski sürümden kalan bot orduları ve teklifleri geri çekilir
   S.M=S.M.filter(m=>hum(S,m.o)||(back(S,m),false));S.O=S.O.filter(o=>hum(S,o.f));
@@ -269,10 +277,10 @@ function hash(n,p){let o='';for(const k of[1,2]){let a=0xdeadbeef^k,b=0x41c6ce57
 try{localStorage.removeItem('hs-dunya');localStorage.removeItem('hs-giris')}catch{}
 const MEM={};// tarayıcı kaydetmeye izin vermezse bellekte tut
 const store=(k,v)=>{if(v===null)delete MEM[k];else if(v!==undefined)MEM[k]=JSON.stringify(v);try{v===undefined?0:v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return JSON.parse(localStorage.getItem(k))}catch{return MEM[k]?JSON.parse(MEM[k]):null}};
-function pack(S,max=1e9){const v={ep:S.ep,q:S.q,v:S.v,u:S.turn,w:S.win,i:S.i,T:TI.map(t=>[NI.indexOf(S.T[t][0]),S.T[t][1],S.T[t][2]]),N:NI.map(n=>{const N=S.N[n];return[N.g,N.h,N.r,N.c,N.p]}),R:S.R,O:S.O,M:S.M,L:S.L.slice(),h:S.hit||[],l:dead?Math.max(0,Math.round((dead-Date.now())/1000)):-1};
+function pack(S,max=1e9){const v={ep:S.ep,q:S.q,v:S.v,fx:S.fx,u:S.turn,w:S.win,i:S.i,T:TI.map(t=>[NI.indexOf(S.T[t][0]),S.T[t][1],S.T[t][2]]),N:NI.map(n=>{const N=S.N[n];return[N.g,N.h,N.r,N.c,N.p]}),R:S.R,O:S.O,M:S.M,L:S.L.slice(),h:S.hit||[],l:dead?Math.max(0,Math.round((dead-Date.now())/1000)):-1};
   const z=()=>new TextEncoder().encode(JSON.stringify(v)).length;while(z()>max&&v.L.length)v.L.pop();return v}
 function unpack(p){const I=v=>{if(!Number.isInteger(v)||v<0)throw 0;return v},id=(o,k)=>{if(!has(o,k))throw 0;return k};
-  const S={ep:I(p.ep),q:I(p.q),v:[1,2].includes(p.v)?p.v:0,turn:I(p.u),win:p.w?id(D,p.w):'',i:I(p.i),T:{},N:{},R:{},hit:p.h.filter(t=>has(MAP.t,t)),
+  const S={ep:I(p.ep),q:I(p.q),fx:p.fx?1:0,v:[1,2].includes(p.v)?p.v:0,turn:I(p.u),win:p.w?id(D,p.w):'',i:I(p.i),T:{},N:{},R:{},hit:p.h.filter(t=>has(MAP.t,t)),
     O:p.O.slice(0,200).map(o=>({f:id(D,o.f),t:id(D,o.t),k:o.k=='b'?'b':'i',s:I(o.s)})),
     M:p.M.slice(0,200).map(m=>({i:I(m.i),o:id(D,m.o),f:id(MAP.t,m.f),t:id(MAP.t,m.t),n:I(m.n),e:I(m.e),s:I(m.s)})),
     L:p.L.slice(0,12).map(l=>[I(l[0]),String(l[1]).slice(0,200)])};
@@ -295,7 +303,7 @@ function adminSet(S,c){
 function lead(net){
   let S;try{S=unpack(store('hs-dunya-2'))}catch{S=newGame();log(S,'Yeni dünya kuruldu.')}
   if(V&&newer(V,S))S=structuredClone(V);
-  for(const n of NI)S.N[n].h=0;
+  onar(S);for(const n of NI)S.N[n].h=0;
   const P=new Map,bad=new Map,AD=new Set;
   const seat=()=>{for(const n of NI)S.N[n].h=[...P.values()].includes(n)?1:0};
   const push=()=>{S.q++;const v=pack(S);net.cast(v);got(v)};
@@ -304,7 +312,7 @@ function lead(net){
   const check=()=>{const h=NI.filter(n=>S.N[n].h&&alive(S,n));if(!S.win&&h.length&&h.every(n=>S.N[n].r))next()};
   H={next,push,leave(pid){AD.delete(pid);if(P.delete(pid)){seat();push();check()}},
     msg(pid,m,rep){
-      if(m.S){try{const o=unpack(m.S);if(newer(o,S)){S=o;seat();clock();push()}}catch{}return}
+      if(m.S){try{const o=unpack(m.S);if(newer(o,S)){S=o;onar(S);seat();clock();push()}}catch{}return}
       if(m.l){if(!has(D,m.l))return;const b=bad.get(pid)||[0,0];if(b[0]>=5&&Date.now()<b[1])return rep({no:'Çok fazla yanlış deneme. 30 saniye bekle.'});
         if(m.p!==(S.N[m.l].p||hash(m.l,'1234'))){bad.set(pid,[b[0]>=5?1:b[0]+1,Date.now()+30000]);return rep({no:'Şifre yanlış.'})}
         bad.delete(pid);P.set(pid,m.l);S.N[m.l].c=1;seat();rep({ok:m.l,p:m.p});push();return}
