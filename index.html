@@ -232,6 +232,8 @@ function cmd(S,n,c){
   return'Bilinmeyen komut.'}
 const esit=(S,n)=>{const L=own(S,n);return L.length>1?Math.floor(L.reduce((a,t)=>a+S.T[t][1],0)/L.length):-1};
 const esb=S=>ME&&!S.win&&esit(S,ME)>=0?`<button class="dk" data-es>Askerleri eşit dağıt (her toprağa ${fm(esit(S,ME))})</button>`:'';
+// ordunun çıktığı toprak artık onun değilse ok, sahibinin başka bir toprağından çizilir
+const cikis=(S,m)=>{if(S.T[m.f][0]==m.o)return m.f;const L=own(S,m.o).filter(t=>t!=m.t);return L.includes(m.o)?m.o:L[0]||''};
 const fortCost=(S,t)=>40*(S.T[t][2]+1);
 function fight(S,m){
   const T=S.T[m.t],d=T[0],A=m.n*(.85+Math.random()*.3),B=defPow(S,m.t)*(.85+Math.random()*.3);
@@ -447,7 +449,7 @@ function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(
 function paint(){const S=V;for(const t of TI){const p=$('t-'+t);p.setAttribute('fill',D[S?S.T[t][0]:X[t]?X[t][1]:t][1]);
     const[a,b]=$('l-'+t).children;a.textContent=nm(S,t);b.textContent=S?fm(S.T[t][1]):fm(X[t]?X[t][2]:D[t][2])}
   borders(S);
-  $('arrows').innerHTML=(S?.M||[]).map(m=>{const a=MAP.t[m.f],b=MAP.t[m.t],cx=(a.x+b.x)/2,cy=(a.y+b.y)/2-Math.abs(a.x-b.x)*.18-14,mx=(a.x+2*cx+b.x)/4,my=(a.y+2*cy+b.y)/4;
+  $('arrows').innerHTML=(S?.M||[]).map(m=>{const f=cikis(S,m);if(!f)return'';const a=MAP.t[f],b=MAP.t[m.t],cx=(a.x+b.x)/2,cy=(a.y+b.y)/2-Math.abs(a.x-b.x)*.18-14,mx=(a.x+2*cx+b.x)/4,my=(a.y+2*cy+b.y)/4;
     return`<path class="ar" d="M${a.x} ${a.y}Q${cx} ${cy} ${b.x} ${b.y}" style="stroke:#fff;stroke-width:6;stroke-dasharray:none;opacity:.7"/><path class="ar" d="M${a.x} ${a.y}Q${cx} ${cy} ${b.x} ${b.y}" stroke="${D[m.o][1]}"/><text x="${mx}" y="${my}" font-size="${14/view.k}">${fm(+m.n)}</text>`}).join('');
   setView()}
 function render(old){
@@ -480,7 +482,7 @@ function sheet(open){const s=$('sheet'),S=V;if(open===undefined&&s.hidden&&sel)r
       h+=`<button data-k="b">Barış teklif et</button>`}
     else if(r=='i')h+=`<button data-k="x">İttifakı boz</button>`;
     else h+=`<div class="row"><button class="go" data-k="w">Savaş aç</button><button data-k="i">İttifak teklif et</button></div>`;
-    const mm=S.M.filter(m=>m.o==ME&&(m.f==t||m.t==t));if(mm.length)h+=`<fieldset>${mm.map(m=>`<div class="row"><span style="flex:1 1 170px">${fm(+m.n)} → ${esc(nl(S,m.t))}, ${+m.e} tur</span>${m.s==S.turn?`<button data-c="${+m.i}">Geri çağır</button>`:''}</div>`).join('')}</fieldset>`}
+    const mm=S.M.filter(m=>m.o==ME&&(cikis(S,m)==t||m.t==t));if(mm.length)h+=`<fieldset>${mm.map(m=>`<div class="row"><span style="flex:1 1 170px">${fm(+m.n)} → ${esc(nl(S,m.t))}, ${+m.e} tur</span>${m.s==S.turn?`<button data-c="${+m.i}">Geri çağır</button>`:''}</div>`).join('')}</fieldset>`}
   if(ADM&&!S.win)h+=`<fieldset id="af"><b>Yönetici düzenlemesi</b><label>Toprağın sahibi (sınır)<select id="ao">${NI.map(n=>`<option value="${n}"${n==o?' selected':''}>${esc(D[n][0])}</option>`).join('')}</select></label><div class="row"><label style="flex:1 1 130px">Asker (bin)<input id="an" type="number" inputmode="numeric" min="0" max="99999" step="1" value="${T[1]}" style="width:100%"></label><label style="flex:1 1 100px">Sur<select id="az">${[0,1,2,3].map(i=>`<option${i==T[2]?' selected':''}>${i}</option>`).join('')}</select></label></div><button class="dk" id="ak">Değişikliği kaydet</button></fieldset>`;
   s.innerHTML=h;const on=(i,f)=>{if($(i))$(i).onclick=f};
   on('inf',()=>info(t));on('ak',()=>{const n=$('an').value.trim();act({as:{t,o:$('ao').value,n:n===''?-1:Number(n),s:+$('az').value}});$('ak').blur()});on('sx',()=>{sel='';sheet();paint()});on('ch',()=>login(o));
