@@ -208,6 +208,9 @@ function cmd(S,n,c){
   if(!c||!has(S.N,n)||!alive(S,n))return'Ülken savaş dışı kaldı.';
   const me=S.N[n],num=v=>Number.isInteger(v)&&v>0;
   if(c.k=='y'){me.r=me.r?0:1;return''}
+  if(c.k=='e'){// bütün topraklara eşit asker
+    const L=own(S,n);if(L.length<2)return'Dağıtmak için en az 2 toprağın olmalı.';
+    const s=L.reduce((a,t)=>a+S.T[t][1],0),b=Math.floor(s/L.length);L.forEach((t,i)=>S.T[t][1]=b+(i<s%L.length?1:0));return''}
   if(c.k=='r'){if(!has(S.T,c.t)||S.T[c.t][0]!=n||!num(c.n))return'Burada asker alamazsın.';if(me.g<c.n)return'Paran yetmiyor.';me.g-=c.n;S.T[c.t][1]+=c.n;return''}
   if(c.k=='f'){if(!has(S.T,c.t)||S.T[c.t][0]!=n)return'Burası senin değil.';const p=fortCost(S,c.t);if(S.T[c.t][2]>=3)return'Sur zaten en üst seviyede.';if(me.g<p)return'Paran yetmiyor.';me.g-=p;S.T[c.t][2]++;return''}
   if(c.k=='m'){
@@ -227,6 +230,8 @@ function cmd(S,n,c){
     if(S.O.some(o=>o.f==n&&o.t==c.t))return'Teklifin zaten bekliyor.';
     S.O.push({f:n,t:c.t,k:c.k,s:S.turn});return''}
   return'Bilinmeyen komut.'}
+const esit=(S,n)=>{const L=own(S,n);return L.length>1?Math.floor(L.reduce((a,t)=>a+S.T[t][1],0)/L.length):-1};
+const esb=S=>ME&&!S.win&&esit(S,ME)>=0?`<button class="dk" data-es>Askerleri eşit dağıt (her toprağa ${fm(esit(S,ME))})</button>`:'';
 const fortCost=(S,t)=>40*(S.T[t][2]+1);
 function fight(S,m){
   const T=S.T[m.t],d=T[0],A=m.n*(.85+Math.random()*.3),B=defPow(S,m.t)*(.85+Math.random()*.3);
@@ -454,7 +459,7 @@ function render(old){
   if(old){const o=V.O.find(o=>o.t==ME&&!old.O.some(q=>q.f==o.f&&q.t==o.t));if(o)toast(D[o.f][0]+(o.k=='b'?' barış':' ittifak')+' teklif etti. "Durum"a bak.');
     if(old.L[0]?.[1]!=V.L[0]?.[1]&&V.L[0]&&!o)toast(String(V.L[0][1]));}
   if(V.win&&!old?.win)toast(D[V.win][0]+' oyunu kazandı!')}
-const sig=S=>sel?JSON.stringify([S.v,S.T[sel],ME&&S.N[ME].g,ME&&S.R[pk(ME,S.T[sel][0])],S.N[S.T[sel][0]].h,S.M.length,S.O]):'';
+const sig=S=>sel?JSON.stringify([S.v,ME&&esit(S,ME),S.T[sel],ME&&S.N[ME].g,ME&&S.R[pk(ME,S.T[sel][0])],S.N[S.T[sel][0]].h,S.M.length,S.O]):'';
 function topbar(){const S=V,t=$('top');t.hidden=false;const n=ME&&S.N[ME],on=NI.filter(z=>S.N[z].h).length;
   t.innerHTML=`<b class="n">${ME?esc(D[ME][0]):'Harita Savaşı'}</b>${n?`<span class="st">Para <b>${n.g}</b> (+${income(S,ME)})</span><span class="st">Ordu <b>${fm(army(S,ME))}</b></span><span class="st">Toprak <b>${own(S,ME).length}/${WIN}</b></span>`:''}<span class="st">Tur <b>${S.turn}</b>${dead?' · <b id="tm"></b>':''}${S.v?` · <b>${HIZ[S.v][1]}</b>`:''}</span><span class="st"><b>${on}</b> çevrimiçi</span><span class="r"><button id="reh">Rehber</button><button id="dur">Durum${S.O.some(o=>o.t==ME)?' •':''}</button>${!ME?'<button class="go" id="gi">Giriş yap</button>':S.win?'<button class="go" id="ng">Yeni oyun</button>':alive(S,ME)?`<button class="go" id="end">${n.r?'Bekleniyor…':'Turu bitir'}</button>`:''}</span>`;
   const o=(i,f)=>{if($(i))$(i).onclick=f};
@@ -468,6 +473,7 @@ function sheet(open){const s=$('sheet'),S=V;if(open===undefined&&s.hidden&&sel)r
   if(live&&ME&&alive(S,ME)){const g=S.N[ME].g;
     if(o==ME){const to=TI.filter(u=>u!=t&&(S.T[u][0]==ME||rel(S,ME,S.T[u][0])=='i')).sort((a,b)=>adj(t,b)-adj(t,a));
       h+=`<fieldset><div class="row"><span>Asker al: <b id="rv"></b></span></div><input type="range" id="rr" min="1" max="${Math.max(1,g)}" value="${Math.max(1,g)}" aria-label="Alınacak asker"><div class="row"><button class="dk" id="rb" ${g?'':'disabled'}>Orduya al</button><button id="fb" ${T[2]>2||g<fortCost(S,t)?'disabled':''}>${T[2]>2?'Sur tamam':'Sur yap ('+fortCost(S,t)+' para)'}</button></div></fieldset>`;
+      h+=esb(S);
       if(to.length)h+=`<fieldset><label>Takviye gönder<select id="ms">${to.map(u=>`<option value="${u}">${esc(nl(S,u))}, ${adj(t,u)?1:2} tur</option>`).join('')}</select></label><span id="mv"></span><input type="range" id="mr" min="1" max="${Math.max(1,T[1])}" value="${Math.ceil(T[1]/2)}" aria-label="Gönderilecek asker"><button id="mb" ${T[1]?'':'disabled'}>Yola çıkar</button></fieldset>`}
     else if(r=='w'){const fr=own(S,ME).filter(u=>S.T[u][1]>0).sort((a,b)=>adj(t,b)-adj(t,a)||S.T[b][1]-S.T[a][1]);
       h+=fr.length?`<fieldset><label>Ordunun çıkacağı yer<select id="as">${fr.map(u=>`<option value="${u}">${esc(nl(S,u))}, ${fm(S.T[u][1])}, ${S.v?'hemen':(adj(t,u)?1:2)+' tur'}</option>`).join('')}</select></label><span id="av"></span><input type="range" id="ar" min="1" max="1" aria-label="Saldıracak asker"><button class="go" id="ab">Saldır</button></fieldset>`:'<p>Gönderecek askerin yok.</p>';
@@ -481,11 +487,13 @@ function sheet(open){const s=$('sheet'),S=V;if(open===undefined&&s.hidden&&sel)r
   if($('rr')){const f=()=>$('rv').textContent=fm(+$('rr').value);$('rr').oninput=f;f();on('rb',()=>play({k:'r',t,n:+$('rr').value}));on('fb',()=>play({k:'f',t}))}
   if($('ms')){const f=()=>$('mv').textContent=fm(+$('mr').value);$('mr').oninput=f;f();on('mb',()=>play({k:'m',f:t,t:$('ms').value,n:+$('mr').value}))}
   if($('as')){const f=()=>{const n=+$('ar').value,q=n/defPow(S,t);$('av').textContent=`${fm(n)} asker. Kazanma ihtimali: ${q<.75?'çok düşük':q<.95?'düşük':q<1.1?'yarı yarıya':q<1.35?'yüksek':'çok yüksek'}`},src=()=>{const m=S.T[$('as').value][1];$('ar').max=m;$('ar').value=Math.ceil(m*.8);f()};$('as').onchange=src;$('ar').oninput=f;src();on('ab',()=>play({k:'m',f:$('as').value,t,n:+$('ar').value}))}
-  s.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{if(['b','i'].includes(b.dataset.k))toast(S.N[o].h?'Teklif gönderildi.':'Teklif gönderildi. Oyuncusu gelince cevaplayabilir.');play({k:b.dataset.k,t:o})});
+  esbag(s);s.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{if(['b','i'].includes(b.dataset.k))toast(S.N[o].h?'Teklif gönderildi.':'Teklif gönderildi. Oyuncusu gelince cevaplayabilir.');play({k:b.dataset.k,t:o})});
   s.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>play({k:'c',i:+b.dataset.c}))}
+function esbag(s){s.querySelectorAll('[data-es]').forEach(b=>b.onclick=()=>{b.blur();play({k:'e'});toast('Askerler bütün topraklarına eşit dağıtıldı.')})}
 function side(){const S=V,s=$('side');
   let h=`<div class="hd"><h2>Durum</h2><button class="x" id="qx" aria-label="Kapat">×</button></div>`;
   h+=`<div style="display:grid;gap:6px"><h2 style="font-size:20px">Oyun hızı</h2><div class="tb">${HIZ.map((z,i)=>`<button data-v="${i}" aria-selected="${i==S.v}" aria-pressed="${i==S.v}">${z[1]}<br><small>${z[0]} sn</small></button>`).join('')}</div><p class="soft">${ME||ADM?'Herkes için değişir. 3x ve 9x hızda saldırılar anında sonuçlanır.':'Değiştirmek için ülkene gir.'}</p></div>`;
+  h+=esb(S);
   h+=S.O.filter(o=>o.t==ME).map(o=>`<div class="off"><span><b>${esc(D[o.f][0])}</b> ${o.k=='b'?'barış':'ittifak'} teklif ediyor.</span><div class="row"><button class="dk" data-y="${o.f}">Kabul et</button><button data-n="${o.f}">Reddet</button></div></div>`).join('');
   h+=`<div><h2 style="font-size:20px">Haberler</h2>${S.L.map(l=>`<p style="font-size:15px;padding:4px 0"><span class="soft">Tur ${+l[0]}</span> ${esc(l[1])}</p>`).join('')}</div>`;
   h+=`<div><h2 style="font-size:20px">Ülkeler</h2>${NI.filter(n=>alive(S,n)).sort((a,b)=>own(S,b).length-own(S,a).length||army(S,b)-army(S,a)).map(n=>{const r=ME&&n!=ME?rel(S,ME,n):'';return`<button class="rk" data-g="${n}"><i style="background:${D[n][1]}"></i><span>${esc(D[n][0])}${S.N[n].h?' <em class="a">çevrimiçi</em>':''}${r?` <em class="${r=='w'?'w':'a'}">${r=='w'?'savaş':'müttefik'}</em>`:''}</span><em>${own(S,n).length} toprak, ${fm(army(S,n))}</em></button>`}).join('')}</div>`;
@@ -494,7 +502,7 @@ function side(){const S=V,s=$('side');
   const y=s.scrollTop;s.innerHTML=h;s.scrollTop=y;
   if($('adf'))$('adf').onsubmit=e=>{e.preventDefault();const k=$('adk').value;$('adk').blur();if(k.trim())admin(k)};if($('ax'))$('ax').onclick=()=>{ADM=false;ACODE='';act({aq:1});side();sheet()};
   $('qx').onclick=()=>s.hidden=true;if($('pf')){$('pf').onsubmit=e=>{e.preventDefault();const v=$('yeni').value.trim();if(v.length<4)return toast('Şifre en az 4 karakter olmalı.');act({np:hash(ME,v)});$('yeni').value='';$('yeni').blur()};$('ext').onclick=()=>{s.hidden=true;act({x:1})}}
-  s.querySelectorAll('[data-v]').forEach(b=>{b.disabled=!ME&&!ADM;b.onclick=()=>act({v:+b.dataset.v})});
+  esbag(s);s.querySelectorAll('[data-v]').forEach(b=>{b.disabled=!ME&&!ADM;b.onclick=()=>act({v:+b.dataset.v})});
   s.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>play({k:'o',t:b.dataset.y,y:1}));s.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>play({k:'o',t:b.dataset.n,y:0}));
   s.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{s.hidden=true;const t=own(V,b.dataset.g)[0];if(t){centre(t,Math.max(view.k,1));pick(t)}})}
 
