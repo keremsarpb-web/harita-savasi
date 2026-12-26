@@ -156,7 +156,7 @@ rodinumt:["RODİNUMT KRALLIĞI","#f79320",3150,5800,2000,"Hindistan, Güneydoğu
 grimm:["GRİMM İMP.","#1a0fa3",550,1900,410,"Endonezya, Filipinler, Papua Yeni Gine"],
 miguel:["MİGUEL CUMHURİYETİ","#dc1420",67,2000,32,"Avustralya, Yeni Zelanda"],
 pearl:["PEARL-G8F KRALLIĞI","#6b500a",1250,2200,250,"Arap Yarımadası, Etiyopya, Eritre, Somali"],
-bloko:["BLOKO DEVLETİ","#f51bcb",439,390,115,"Mısır"],
+bloko:["ALAZ İMP.","#f51bcb",439,390,115,"Mısır"],
 videoart:["VİDEOART İMP.","#d9480a",135,200,50,"Libya, Tunus, Cezayir'in kuzeyi"],
 abkr:["ABKR KRALLIĞI","#7b4540",100,150,45,"Cezayir'in güneyi, Nijer"],
 yeni:["YENİ DEVLET","#b9bf2a",212,160,43,"Fas, Batı Sahra, Moritanya"],
@@ -289,7 +289,7 @@ function quick(S){
   for(const m of go){if(!alive(S,m.o))continue;const e=S.T[m.t][0];
     if(rel(S,m.o,e)=='w'){fight(S,m);S.hit=[...(S.hit||[]),m.t]}else if(e==m.o)S.T[m.t][1]+=m.n;else back(S,m)}
   winner(S)}
-// bu dünyaya özel tek seferlik ayarlar (fx: kaçı yapıldı): KEROVANYA ordusu 1,67 milyon, BLOKO toprağı KEROVANYA'nın, GRİFLİLER geri döner, yoldaki takviyeler hemen varır
+// bu dünyaya özel tek seferlik ayarlar (fx: kaçı yapıldı): KEROVANYA ordusu 1,67 milyon, ALAZ (bloko) toprağı KEROVANYA'nın, GRİFLİLER geri döner, yoldaki takviyeler hemen varır
 function ayar(S){
   // Kerovanya ile Anonim barışır, yoldaki ordular evine döner. Ayrı işaret (bz): eski sürümler fx'i 6'dan büyük görünce sıfırlıyor
   if(!S.bz){S.bz=1;if(!S.win&&S.fx>5&&Date.now()<Date.UTC(2027,0,3)&&S.R[pk('kerov','anonim')]=='w'){
