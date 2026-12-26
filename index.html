@@ -289,21 +289,21 @@ function quick(S){
   for(const m of go){if(!alive(S,m.o))continue;const e=S.T[m.t][0];
     if(rel(S,m.o,e)=='w'){fight(S,m);S.hit=[...(S.hit||[]),m.t]}else if(e==m.o)S.T[m.t][1]+=m.n;else back(S,m)}
   winner(S)}
-// bu dünyaya özel tek seferlik ayarlar (fx: kaçı yapıldı): KEROVANYA ordusu 1,67 milyon, ALAZ (bloko) toprağı KEROVANYA'nın, GRİFLİLER geri döner, yoldaki takviyeler hemen varır
+// bu dünyaya özel tek seferlik ayarlar (fx: kaçı yapıldı): KEROVANYA ordusu 1,67 milyon, GRİFLİLER geri döner, yoldaki takviyeler hemen varır
 function ayar(S){
   // Kerovanya ile Anonim barışır, yoldaki ordular evine döner. Ayrı işaret (bz): eski sürümler fx'i 6'dan büyük görünce sıfırlıyor
   if(!S.bz){S.bz=1;if(!S.win&&S.fx>5&&Date.now()<Date.UTC(2027,0,3)&&S.R[pk('kerov','anonim')]=='w'){
     if(S.T.anonim[0]=='kerov'){const G=S.T.anonim;S.T.anonim=['anonim',D.anonim[2],0];S.T[own(S,'kerov')[0]][1]+=G[1];log(S,`${D.anonim[0]} geri döndü. ${D.kerov[0]} ordusu (${fm(G[1])}) evine çekildi.`)}
     if(alive(S,'anonim')&&alive(S,'kerov'))accept(S,'kerov','anonim','b')}}
   const f=S.fx;S.fx=6;if(S.win||Date.now()>Date.UTC(2027,0,15))return;
-  const K=S.T.kerov,B=S.T.bloko;
+  const K=S.T.kerov;
   if(f<1&&K[0]=='kerov'&&K[1]<1670){K[1]=1670;log(S,`${D.kerov[0]} ordusu ${fm(1670)} oldu.`)}
-  if(f<2&&B[0]=='bloko'&&alive(S,'kerov'))adminSet(S,{t:'bloko',o:'kerov',n:B[1],s:B[2]});
   // ülke ilk ordusuyla geri döner, onu alan ülkenin oradaki askerleri evine gider
   const don=z=>{const G=S.T[z],o=G[0];if(o==z)return;const L=own(S,o).filter(t=>t!=z),h=L.includes(o)?o:L[0];if(!h)return;
     S.T[z]=[z,D[z][2],0];S.T[h][1]+=G[1];delete S.R[pk(o,z)];S.M=S.M.filter(m=>m.o!=o||m.t!=z||(back(S,m),false));
     log(S,`${D[z][0]} geri döndü. ${D[o][0]} ordusu (${fm(G[1])}) evine çekildi.`)};
   if(f<3)don('grif');if(f<5)don('anonim');if(f<6)don('lodan');
+  if(!S.az){S.az=1;if(S.T.bloko[0]=='kerov')don('bloko')}// ALAZ, toprağını KEROVANYA'dan geri alır (ayrı işaret: bz ile aynı sebep)
   if(f<4){let n=0;S.M=S.M.filter(m=>{const e=S.T[m.t][0];if(e!=m.o&&rel(S,m.o,e)!='i')return true;S.T[m.t][1]+=m.n;n+=m.n;return false});if(n)log(S,`Yoldaki takviyeler (${fm(n)}) yerine ulaştı.`)}}
 function resolve(S){
   // bot yok: oyuncusu olmayan ülke emir vermez, eski sürümden kalan bot orduları ve teklifleri geri çekilir
@@ -334,10 +334,10 @@ function hash(n,p){let o='';for(const k of[1,2]){let a=0xdeadbeef^k,b=0x41c6ce57
 try{for(const k of['hs-dunya','hs-giris','hs-dunya-2','hs-giris-2'])localStorage.removeItem(k)}catch{}
 const MEM={};// tarayıcı kaydetmeye izin vermezse bellekte tut
 const store=(k,v)=>{if(v===null)delete MEM[k];else if(v!==undefined)MEM[k]=JSON.stringify(v);try{v===undefined?0:v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return JSON.parse(localStorage.getItem(k))}catch{return MEM[k]?JSON.parse(MEM[k]):null}};
-function pack(S,max=1e9){const v={ep:S.ep,q:S.q,b:S.b,v:S.v,fx:S.fx,bz:S.bz?1:0,u:S.turn,w:S.win,i:S.i,T:TI.map(t=>[NI.indexOf(S.T[t][0]),S.T[t][1],S.T[t][2]]),N:NI.map(n=>{const N=S.N[n];return[N.g,N.h,N.r,N.c,N.p,N.u||[]]}),R:S.R,A:Object.keys(S.A),O:S.O,M:S.M,L:S.L.slice(),h:S.hit||[],l:dead?Math.max(0,Math.round((dead-Date.now())/1000)):-1};
+function pack(S,max=1e9){const v={ep:S.ep,q:S.q,b:S.b,v:S.v,fx:S.fx,bz:S.bz?1:0,az:S.az?1:0,u:S.turn,w:S.win,i:S.i,T:TI.map(t=>[NI.indexOf(S.T[t][0]),S.T[t][1],S.T[t][2]]),N:NI.map(n=>{const N=S.N[n];return[N.g,N.h,N.r,N.c,N.p,N.u||[]]}),R:S.R,A:Object.keys(S.A),O:S.O,M:S.M,L:S.L.slice(),h:S.hit||[],l:dead?Math.max(0,Math.round((dead-Date.now())/1000)):-1};
   const z=()=>new TextEncoder().encode(JSON.stringify(v)).length;while(z()>max&&v.L.length)v.L.pop();return v}
 function unpack(p){const I=v=>{if(!Number.isInteger(v)||v<0)throw 0;return v},id=(o,k)=>{if(!has(o,k))throw 0;return k};
-  const S={ep:I(p.ep),q:I(p.q),b:Number.isInteger(p.b)&&p.b>0?p.b:0,fx:[1,2,3,4,5,6].includes(p.fx)?p.fx:0,bz:p.bz?1:0,v:[1,2].includes(p.v)?p.v:0,turn:I(p.u),win:p.w?id(D,p.w):'',i:I(p.i),T:{},N:{},R:{},A:{},hit:p.h.filter(t=>has(MAP.t,t)),
+  const S={ep:I(p.ep),q:I(p.q),b:Number.isInteger(p.b)&&p.b>0?p.b:0,fx:[1,2,3,4,5,6].includes(p.fx)?p.fx:0,bz:p.bz?1:0,az:p.az?1:0,v:[1,2].includes(p.v)?p.v:0,turn:I(p.u),win:p.w?id(D,p.w):'',i:I(p.i),T:{},N:{},R:{},A:{},hit:p.h.filter(t=>has(MAP.t,t)),
     O:p.O.slice(0,200).map(o=>({f:id(D,o.f),t:id(D,o.t),k:['b','t','s','a'].includes(o.k)?o.k:'i',s:I(o.s),...(o.k=='s'||o.k=='a'?{n:I(o.n),p:I(o.p)}:{})})),
     M:p.M.slice(0,200).map(m=>({i:I(m.i),o:id(D,m.o),f:id(MAP.t,m.f),t:id(MAP.t,m.t),n:I(m.n),e:I(m.e),s:I(m.s)})),
     L:p.L.slice(0,12).map(l=>[I(l[0]),String(l[1]).slice(0,200)])};
@@ -389,7 +389,7 @@ function lead(net){
       const n=P.get(pid);if(!n)return;
       if(m.x){P.delete(pid);seat();rep({out:1});push();return check()}
       if(m.np){if(!/^[0-9a-f]{16}$/.test(m.np))return;S.N[n].p=m.np;const kick=[...P].filter(a=>a[1]==n&&a[0]!=pid).map(a=>a[0]);for(const k of kick){P.delete(k);net.to(k,{out:1,no:'Bu ülkenin şifresi değişti.'})}rep({ok:n,p:m.np,t:'Şifren değişti.'});return push()}
-      if(m.ng){if(!S.win)return;if(!AD.has(pid))return rep({e:'Yeni oyunu yalnızca yönetici başlatabilir. Fetihler silinmesin diye.'});const o=S;S=newGame();S.ep=o.ep+1;S.fx=6;S.bz=1;S.v=o.v;S.q=o.q;for(const z of NI){S.N[z].p=o.N[z].p;S.N[z].c=o.N[z].c}seat();log(S,'Yeni oyun başladı.');clock();return push()}
+      if(m.ng){if(!S.win)return;if(!AD.has(pid))return rep({e:'Yeni oyunu yalnızca yönetici başlatabilir. Fetihler silinmesin diye.'});const o=S;S=newGame();S.ep=o.ep+1;S.fx=6;S.bz=1;S.az=1;S.v=o.v;S.q=o.q;for(const z of NI){S.N[z].p=o.N[z].p;S.N[z].c=o.N[z].c}seat();log(S,'Yeni oyun başladı.');clock();return push()}
       if(m.c){const e=cmd(S,n,m.c);if(e)rep({e});push();S.hit=[];check()}}};
   if(dead<Date.now()+5000)clock();push()}
 function reply(m){if(!m||typeof m!='object')return;if(m.g3)return g3net(m.g3);
