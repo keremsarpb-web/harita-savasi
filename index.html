@@ -197,7 +197,8 @@ const toprakG=(S,n)=>own(S,n).reduce((a,t)=>a+inc(t),0);
 // ticaret anlaşması: iki ülke de her tur, toprak gelirleri toplamının onda birini kazanır (en az 5)
 const YOL=5,ortak=(S,n)=>NI.filter(z=>z!=n&&S.A[pk(n,z)]);
 const tic=(S,a,b)=>Math.max(5,Math.round((toprakG(S,a)+toprakG(S,b))/10));
-const income=(S,n)=>own(S,n).length?ortak(S,n).reduce((a,z)=>a+tic(S,n,z),toprakG(S,n)):0;
+const gelirT=(S,n)=>ortak(S,n).reduce((a,z)=>a+tic(S,n,z),toprakG(S,n));// toprak + ticaret
+const income=(S,n)=>own(S,n).length?Math.max(0,gelirT(S,n)+(S.N[n].e||0)):0;// e: yöneticinin eklediği fark
 const silA=(S,d)=>{for(const k in S.A)if(k.split('-').includes(d))delete S.A[k]};
 const teklif=o=>o.k=='b'?'barış teklif ediyor':o.k=='i'?'ittifak teklif ediyor':o.k=='t'?'ticaret anlaşması teklif ediyor':o.k=='s'?`${fm(o.n)} askerini ${o.p} paraya satmak istiyor`:`${o.p} paraya ${fm(o.n)} asker almak istiyor`;
 const army=(S,n)=>own(S,n).reduce((a,t)=>a+S.T[t][1],0)+S.M.reduce((a,m)=>a+(m.o==n?m.n:0),0);
@@ -234,7 +235,7 @@ function cmd(S,n,c){
   if(c.k=='e'){// bütün topraklara eşit asker
     const L=own(S,n);if(L.length<2)return'Dağıtmak için en az 2 toprağın olmalı.';
     const s=L.reduce((a,t)=>a+S.T[t][1],0),b=Math.floor(s/L.length);L.forEach((t,i)=>S.T[t][1]=b+(i<s%L.length?1:0));return''}
-  if(c.k=='para'){me.g=Math.min(me.g+1e6,1e12);return'1 milyon para geldi.'}// Shift+Ctrl+B
+  if(c.k=='para'){me.g=Math.min(me.g+1e6,1e12);return'1 milyon para geldi.'}// Shift+P
   if(c.k=='r'){if(!has(S.T,c.t)||S.T[c.t][0]!=n||!num(c.n))return'Burada asker alamazsın.';if(me.g<c.n)return'Paran yetmiyor.';me.g-=c.n;S.T[c.t][1]+=c.n;return''}
   if(c.k=='z'){if(!has(S.T,c.t)||S.T[c.t][0]!=n||!num(c.n)||c.n<2)return'Burada asker satamazsın.';if(S.T[c.t][1]<c.n)return'O kadar askerin yok.';S.T[c.t][1]-=c.n;me.g+=Math.floor(c.n/2);return''}
   if(c.k=='f'){if(!has(S.T,c.t)||S.T[c.t][0]!=n)return'Burası senin değil.';const p=fortCost(S,c.t);if(S.T[c.t][2]>=3)return'Sur zaten en üst seviyede.';if(me.g<p)return'Paran yetmiyor.';me.g-=p;S.T[c.t][2]++;return''}
@@ -338,7 +339,7 @@ function hash(n,p){let o='';for(const k of[1,2]){let a=0xdeadbeef^k,b=0x41c6ce57
 try{for(const k of['hs-dunya','hs-giris','hs-dunya-2','hs-giris-2'])localStorage.removeItem(k)}catch{}
 const MEM={};// tarayıcı kaydetmeye izin vermezse bellekte tut
 const store=(k,v)=>{if(v===null)delete MEM[k];else if(v!==undefined)MEM[k]=JSON.stringify(v);try{v===undefined?0:v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return JSON.parse(localStorage.getItem(k))}catch{return MEM[k]?JSON.parse(MEM[k]):null}};
-function pack(S,max=1e9){const v={ep:S.ep,q:S.q,b:S.b,v:S.v,fx:S.fx,bz:S.bz?1:0,az:S.az?1:0,u:S.turn,w:S.win,i:S.i,T:TI.map(t=>[NI.indexOf(S.T[t][0]),S.T[t][1],S.T[t][2]]),N:NI.map(n=>{const N=S.N[n];return[N.g,N.h,N.r,N.c,N.p,N.u||[]]}),R:S.R,A:Object.keys(S.A),O:S.O,M:S.M,L:S.L.slice(),h:S.hit||[],l:dead?Math.max(0,Math.round((dead-Date.now())/1000)):-1};
+function pack(S,max=1e9){const v={ep:S.ep,q:S.q,b:S.b,v:S.v,fx:S.fx,bz:S.bz?1:0,az:S.az?1:0,u:S.turn,w:S.win,i:S.i,T:TI.map(t=>[NI.indexOf(S.T[t][0]),S.T[t][1],S.T[t][2]]),N:NI.map(n=>{const N=S.N[n];return[N.g,N.h,N.r,N.c,N.p,N.u||[],N.e||0]}),R:S.R,A:Object.keys(S.A),O:S.O,M:S.M,L:S.L.slice(),h:S.hit||[],l:dead?Math.max(0,Math.round((dead-Date.now())/1000)):-1};
   const z=()=>new TextEncoder().encode(JSON.stringify(v)).length;while(z()>max&&v.L.length)v.L.pop();return v}
 function unpack(p){const I=v=>{if(!Number.isInteger(v)||v<0)throw 0;return v},id=(o,k)=>{if(!has(o,k))throw 0;return k};
   const S={ep:I(p.ep),q:I(p.q),b:Number.isInteger(p.b)&&p.b>0?p.b:0,fx:[1,2,3,4,5,6].includes(p.fx)?p.fx:0,bz:p.bz?1:0,az:p.az?1:0,v:[1,2].includes(p.v)?p.v:0,turn:I(p.u),win:p.w?id(D,p.w):'',i:I(p.i),T:{},N:{},R:{},A:{},hit:p.h.filter(t=>has(MAP.t,t)),
@@ -346,7 +347,7 @@ function unpack(p){const I=v=>{if(!Number.isInteger(v)||v<0)throw 0;return v},id
     M:p.M.slice(0,200).map(m=>({i:I(m.i),o:id(D,m.o),f:id(MAP.t,m.f),t:id(MAP.t,m.t),n:I(m.n),e:I(m.e),s:I(m.s)})),
     L:p.L.slice(0,12).map(l=>[I(l[0]),String(l[1]).slice(0,200)])};
   TI.forEach((t,i)=>S.T[t]=[id(D,NI[p.T[i][0]]),I(p.T[i][1]),Math.min(3,I(p.T[i][2]))]);
-  NI.forEach((n,i)=>{const a=p.N[i];S.N[n]={g:I(a[0]),h:a[1]?1:0,r:a[2]?1:0,c:a[3]?1:0,p:/^[0-9a-f]{16}$/.test(a[4])?a[4]:'',u:Array.isArray(a[5])?a[5].filter(x=>has(FI,x)).slice(0,600):[]}});
+  NI.forEach((n,i)=>{const a=p.N[i];S.N[n]={g:I(a[0]),h:a[1]?1:0,r:a[2]?1:0,c:a[3]?1:0,p:/^[0-9a-f]{16}$/.test(a[4])?a[4]:'',e:Number.isInteger(a[6])&&Math.abs(a[6])<=2e9?a[6]:0,u:Array.isArray(a[5])?a[5].filter(x=>has(FI,x)).slice(0,600):[]}});
   for(const a of NI)for(const b of NI)if(a<b&&['w','i'].includes(p.R[a+'-'+b]))S.R[a+'-'+b]=p.R[a+'-'+b];
   if(Array.isArray(p.A))for(const a of NI)for(const b of NI)if(a<b&&p.A.includes(a+'-'+b))S.A[a+'-'+b]=1;
   return S}
@@ -359,6 +360,8 @@ function got(p){let S;try{S=unpack(p)}catch{return false}
 
 /* dünyayı yürüten cihaz */
 function adminSet(S,c){
+  if(c.k=='g'){if(!has(D,c.o)||!Number.isInteger(c.g)||c.g<0||c.g>1e9)return'Gelir 0 ile 1 milyar arasında olmalı.';if(!alive(S,c.o))return'Bu ülkenin toprağı yok.';
+    S.N[c.o].e=c.g-gelirT(S,c.o);log(S,`Yönetici ${D[c.o][0]} gelirini ${c.g} yaptı.`);return''}
   if(!has(S.T,c.t)||!has(D,c.o)||!Number.isInteger(c.n)||c.n<0||c.n>99999||![0,1,2,3].includes(c.s))return'Geçersiz değer. Asker 0 ile 99999 bin arasında olmalı.';
   const T=S.T[c.t],d=T[0];S.T[c.t]=[c.o,c.n,c.s];
   if(d!=c.o){log(S,`Yönetici ${tn(c.t)} topraklarını ${D[c.o][0]} ülkesine verdi.`);
@@ -536,7 +539,7 @@ function render(old){
   if(old){const o=V.O.find(o=>o.t==ME&&!old.O.some(q=>q.f==o.f&&q.t==o.t&&q.k==o.k));if(o)toast(`${D[o.f][0]} ${teklif(o)}. "Durum"a bak.`);
     if(old.L[0]?.[1]!=V.L[0]?.[1]&&V.L[0]&&!o)toast(String(V.L[0][1]));}
   if(V.win&&!old?.win)toast(D[V.win][0]+' oyunu kazandı!')}
-const sig=S=>sel?JSON.stringify([S.v,ME&&esit(S,ME),S.T[sel],ME&&S.N[ME].g,ME&&S.R[pk(ME,S.T[sel][0])],S.N[S.T[sel][0]].h,S.M.length,S.O,S.A]):'';
+const sig=S=>sel?JSON.stringify([S.v,ME&&esit(S,ME),S.T[sel],ME&&S.N[ME].g,ME&&S.R[pk(ME,S.T[sel][0])],S.N[S.T[sel][0]].h,S.N[S.T[sel][0]].e,S.M.length,S.O,S.A]):'';
 function topbar(){const S=V,t=$('top');t.hidden=false;const n=ME&&S.N[ME],on=NI.filter(z=>S.N[z].h).length;
   t.innerHTML=`<b class="n">${ME?esc(D[ME][0]):'Harita Savaşı'}</b>${n?`<span class="st">Para <b>${n.g}</b> (+${income(S,ME)})</span><span class="st">Ordu <b>${fm(army(S,ME))}</b>${yol(S)?` (${fm(yol(S))} yolda)`:''}</span><span class="st">Toprak <b>${own(S,ME).length}/${WIN}</b></span>`:''}<span class="st">Tur <b>${S.turn}</b>${dead?' · <b id="tm"></b>':''}${S.v?` · <b>${HIZ[S.v][1]}</b>`:''}</span><span class="st"><b>${on}</b> çevrimiçi</span><span class="r">${inClaude()?'':'<button id="g3b">Gerçekçi 3D</button>'}<button id="reh">Rehber</button><button id="dur">Durum${S.O.some(o=>o.t==ME)?' •':''}</button>${!ME?'<button class="go" id="gi">Giriş yap</button>':S.win?'<button class="go" id="ng">Yeni oyun</button>':alive(S,ME)?`<button class="go" id="end">${n.r?'Bekleniyor…':'Turu bitir'}</button>`:''}</span>`;
   const o=(i,f)=>{if($(i))$(i).onclick=f};
@@ -563,9 +566,9 @@ function sheet(open){const s=$('sheet'),S=V;if(open===undefined&&s.hidden&&sel)r
       h+=`<fieldset><b>Ticaret</b>${va?`<span class="a">Ticaret anlaşmanız var: ikiniz de her tur +${tic(S,ME,o)} para kazanıyorsunuz.</span><button data-k="q">Ticaret anlaşmasını boz</button>`:bk.some(q=>q.k=='t')?'':`<button class="dk" data-k="t">Ticaret anlaşması teklif et (+${tic(S,ME,o)} para/tur)</button>`}
 <label>Asker alışverişi<select id="ty"><option value="s">Asker sat</option><option value="a"${TK.y=='a'?' selected':''}>Asker satın al</option></select></label><div class="row"><label style="flex:1 1 110px">Asker (bin)<input id="tn" type="number" inputmode="numeric" min="1" max="99999" value="${TK.n}" style="width:100%"></label><label style="flex:1 1 110px">Para<input id="tp" type="number" inputmode="numeric" min="1" max="999999" value="${TK.p}" style="width:100%"></label></div><button class="dk" id="tb">Teklif gönder</button>${bk.map(q=>`<div class="row"><span style="flex:1 1 150px">Bekliyor: ${q.k=='t'?'ticaret anlaşması':q.k=='s'?`${fm(q.n)} asker sat, ${q.p} para al`:`${q.p} para ver, ${fm(q.n)} asker al`}</span><button data-gc="${q.k}">Geri çek</button></div>`).join('')}</fieldset>`}
     const mm=S.M.filter(m=>m.o==ME&&(cikis(S,m)==t||m.t==t));if(mm.length)h+=`<fieldset>${mm.map(m=>`<div class="row"><span style="flex:1 1 170px">${fm(+m.n)} → ${esc(nl(S,m.t))}, ${+m.e} tur</span>${m.s==S.turn?`<button data-c="${+m.i}">Geri çağır</button>`:''}</div>`).join('')}</fieldset>`}
-  if(ADM&&!S.win)h+=`<fieldset id="af"><b>Yönetici düzenlemesi</b><label>Toprağın sahibi (sınır)<select id="ao">${NI.map(n=>`<option value="${n}"${n==o?' selected':''}>${esc(D[n][0])}</option>`).join('')}</select></label><div class="row"><label style="flex:1 1 130px">Asker (bin)<input id="an" type="number" inputmode="numeric" min="0" max="99999" step="1" value="${T[1]}" style="width:100%"></label><label style="flex:1 1 100px">Sur<select id="az">${[0,1,2,3].map(i=>`<option${i==T[2]?' selected':''}>${i}</option>`).join('')}</select></label></div><button class="dk" id="ak">Değişikliği kaydet</button></fieldset>`;
+  if(ADM&&!S.win)h+=`<fieldset id="af"><b>Yönetici düzenlemesi</b><label>Toprağın sahibi (sınır)<select id="ao">${NI.map(n=>`<option value="${n}"${n==o?' selected':''}>${esc(D[n][0])}</option>`).join('')}</select></label><div class="row"><label style="flex:1 1 130px">Asker (bin)<input id="an" type="number" inputmode="numeric" min="0" max="99999" step="1" value="${T[1]}" style="width:100%"></label><label style="flex:1 1 100px">Sur<select id="az">${[0,1,2,3].map(i=>`<option${i==T[2]?' selected':''}>${i}</option>`).join('')}</select></label></div><button class="dk" id="ak">Değişikliği kaydet</button><label>${esc(D[o][0])} geliri (her tur gelen para)<input id="ag" type="number" inputmode="numeric" min="0" max="1000000000" step="1" value="${income(S,o)}" style="width:100%"></label><button class="dk" id="agk">Geliri kaydet</button></fieldset>`;
   s.innerHTML=h;const on=(i,f)=>{if($(i))$(i).onclick=f};
-  on('inf',()=>info(t));on('ak',()=>{const n=$('an').value.trim();act({as:{t,o:$('ao').value,n:n===''?-1:Number(n),s:+$('az').value}});$('ak').blur()});on('sx',()=>{sel='';sheet();paint()});on('ch',()=>login(o));
+  on('inf',()=>info(t));on('ak',()=>{const n=$('an').value.trim();act({as:{t,o:$('ao').value,n:n===''?-1:Number(n),s:+$('az').value}});$('ak').blur()});on('agk',()=>{const g=$('ag').value.trim();act({as:{k:'g',o,g:g===''?-1:Number(g)}});$('agk').blur()});on('sx',()=>{sel='';sheet();paint()});on('ch',()=>login(o));
   if($('rr')){const f=()=>$('rv').textContent=fm(+$('rr').value);$('rr').oninput=f;f();on('rb',()=>play({k:'r',t,n:+$('rr').value}));on('fb',()=>play({k:'f',t}))}
   if($('zr')){const f=()=>$('zv').textContent=`${fm(+$('zr').value)}, ${Math.floor($('zr').value/2)} para`;$('zr').oninput=f;f();on('zb',()=>play({k:'z',t,n:+$('zr').value}))}
   if($('tb')){for(const[i,k]of[['ty','y'],['tn','n'],['tp','p']])$(i).oninput=()=>TK[k]=$(i).value;on('tb',()=>{const n=Number($('tn').value),p=Number($('tp').value);$('tb').blur();if(!(Number.isInteger(n)&&n>0&&Number.isInteger(p)&&p>0))return toast('Asker ve para için tam sayı yaz.');play({k:$('ty').value,t:o,n,p})})}
@@ -606,8 +609,8 @@ function info(t,k){iT=t;if(k)iK=k;const s=$('info'),B=BIL[t],ad={b:'Başarılar'
   s.querySelectorAll('img').forEach(i=>i.onerror=()=>i.remove());
   $('ix').onclick=()=>s.hidden=true;$('is').onchange=e=>info(e.target.value);s.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>info(iT,b.dataset.i))}
 addEventListener('keydown',e=>{if(e.key=='Escape')$('info').hidden=true});
-function paraTusu(){if(ME)play({k:'para'});else toast('Önce ülkene gir.')}
-addEventListener('keydown',e=>{if(e.code=='KeyB'&&e.ctrlKey&&e.shiftKey){e.preventDefault();if(!e.repeat)paraTusu()}});
+function paraTusu(){if(!ME)return toast('Önce ülkene gir.');const g=V?.N[ME].g||0;play({k:'para'});setTimeout(()=>{if(ME&&(V?.N[ME].g||0)<g+5e5)toast('Para gelmedi. Dünyayı yürüten oyuncu sayfasını yenilemeli.')},4000)}
+addEventListener('keydown',e=>{if(e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.key.toLowerCase()=='p'&&!/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)){e.preventDefault();if(!e.repeat)paraTusu()}});
 
 /* ---------- giriş ---------- */
 function say(s,bad){$('hmsg').textContent=s;$('hmsg').className=bad?'w':'soft'}
