@@ -89,6 +89,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
 <label>Şifre<input id="sifre" type="password" maxlength="20" autocomplete="off" placeholder="İlk şifre: 1234"></label>
 <button type="submit" class="go" id="gir">Ülkeye gir</button>
 <button type="button" id="izle">Sadece haritaya bak</button>
+<button type="button" id="g3h">Gerçekçi 3D dünyayı dene</button>
 <p class="soft" id="hmsg" role="status">Dünyaya bağlanılıyor…</p>
 </form></div>
 <div id="net" hidden></div>
@@ -182,10 +183,12 @@ const fm=n=>n>=1000?(n/1000).toFixed(2).replace('.',',')+' mn':n+' bin';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 
 /* ---------- oyun kuralları (o an dünyayı yürüten cihazda çalışır) ---------- */
+// Gerçekçi 3D moddaki araçlar ve fiyatları (gercek/js/araclar.js ile aynı)
+const FI={f16:45,f15c:60,f15e:75,fa18e:60,f14:70,f22:160,f35a:130,f117:95,f4:50,f5:0,f86:15,a10:35,sr71:65,kaan:150,hurjet:35,mig15:15,mig21:30,mig29:50,mig31:75,su25:35,su27:70,su30:80,su35:80,su47:75,su57:150,j10:45,j20:150,jf17:35,typhoon:60,rafale:55,gripen:35,m2000:40,b52:200,b1b:180,b2:300,tu160:240,spitfire:9,p51:11,bf109:10,f16v:50,f16ozgur:45,f15ex:80,ea18g:60,fa18c:55,f35b:130,f35c:130,yf23:150,f104:30,f105:45,f106:45,f111:65,f100:30,a4:20,a6:35,a7:30,av8b:35,f20:30,t38:15,t7:35,f8:30,b1h:260,b17:90,b29:110,b47:140,b58:120,u2:20,kaanp:150,hurkus:0,tb2:12,tb3:14,akinci:25,kizilelma:75,anka:15,aksungur:19,anka3:70,mig17:18,mig19:25,mig23:40,mig25:55,mig27:40,mig35:55,su7:30,su22:40,su24:65,su33:75,su34:80,su37:80,su75:130,su30sm:80,yak38:30,yak130:25,yak141:45,tu95:190,tu22m:150,tu16:120,a50:60,il76:55,an124:90,be200:95,j7:25,j8:45,j10c:55,j11:75,j15:80,j16:80,j35:130,j36:180,jh7:55,q5:25,h6k:130,y20:60,kj2000:60,wl2:20,ch5:19,gj11:80,tornado:45,jaguar:30,mf1:30,m3:35,m4:50,setendard:20,alphajet:20,neuron:70,harrier:30,hawk:20,vulcan:130,victor:140,lightning:40,tempest:160,m346:25,amx:25,viggen:45,draken:35,gripene:45,l39:20,f2:55,x2:120,t4:20,kf21:140,fa50:35,tejas:40,su30mki:75,kfir:40,f15i:75,f16i:50,f35i:130,heron:25,kowsar:25,shahed129:13,chingkuo:40,jf17b3:35,mq1:13,mq9:25,rq4:50,rq170:60,x47b:110,c130:35,ac130:120,a400m:45,c17:65,c5:85,c390:40,e3:50,e7:40,p8:120,kc46:55,a29:11,zero:9,fw190:11,p47:13,corsair:12,p38:15,hurricane:10,yak3:9,la7:10,me262:10,meteor:12,vampire:13,t129:30,atak2:60,gokbey:30,ah64:50,ah1z:50,uh60:30,mh60:40,ch47:50,ch53:75,uh1:25,ah6:18,oh58:20,rah66:40,mi24:55,mi28:60,ka50:50,ka52:50,mi8:40,mi26:120,ka27:40,tiger:35,nh90:40,aw101:45,lynx:30,gazelle:19,mangusta:30,z10:35,z19:30,z20:35,rooivalk:35,prachand:35,altay:55,m60t:40,leo2a4:40,leo2a7:55,leo1:35,kf51:55,tiger1:35,tiger2:45,panther:35,pz4:30,maus:60,m1a2:40,abramsx:55,m60:40,m48:40,sherman:30,m10b:35,pershing:35,t34:30,is2:30,is7:35,kv2:35,t55:0,t62:30,t64:35,t72:35,t80:35,t90m:40,t14:60,t10:35,chal2:40,chal3:55,chieftain:35,centurion:40,churchill:35,leclerc:35,amx30:30,amx13:19,ariete:40,strv122:40,strv103:35,pt91:35,pl01:40,oplot:40,type99:40,type96:30,type59:30,type15:35,k2:50,k1:35,type10:30,type90:35,type74:30,merkava4:55,merkava1:40,arjun:45,khalid:35,karrar:40,m2020:35,osorio:35,tam:30,bradley:20,puma:30,marder:20,bmp1:15,bmp2:17,bmp3:19,t15:35,cv90:19,warrior:18,namer:25,kaplan:16,tulpar:25,m113:15,zbd04:20,k21:20,stryker:20,btr80:20,btr82:20,bumerang:25,boxer:25,pars:25,pars6:20,arma:20,ejder:16,kirpi:20,cobra:15,humvee:11,tigr:15,vbci:25,patria:25,centauro:20,amx10rc:16,type16:20,firtina:35,m109:35,pzh:35,k9:35,msta:30,koalitsiya:30,as90:35,plz05:35,caesar:50,archer:75,himars:35,grad:35,smerch:65,trlg:45,sakarya:45,katyusa:30,pinaka:50,k239:45,m270:30,tos1:30,siper:65,hisaro:35,s400:140,s300:90,s500:220,patriot:70,thaad:120,nasams:35,iris:40,sampt:75,demirkubbe:50,davut:95,hq9:120,cheongung:40,akashh:30,kub:25,bavar:110,pantsir:25,tor:25,buk:50,tunguska:20,shilka:17,gepard:18,korkut:18,hisara:25,sungur:19,avenger:18,osa:20,crotale:20,zu23:16,centurionc:17,radar1:15,tayfun:80,bora:65,atmacak:65,iskander:80,topolm:260,yars:270,scud:70,bastion:70,df21:120,df41:270,df17:120,typhon:120,darkeagle:150,hwasong:280,agni5:190,brahmosk:75,shahab:110,jericho:210,nimitz:410,ford:410,qe:350,cdg:300,kuznetsov:340,liaoning:340,shandong:350,fujian:380,vikrant:310,mugem:340,anadolu:170,america:220,mistral:160,izumo:170,juan:170,cavour:180,canberra:180,dokdo:150,type075:210,burke:160,zumwalt:160,tico:180,type45:130,type055:180,type052:140,sovremenny:100,udaloy:110,slava:130,kirov:210,kongo:160,maya:170,sejong:190,horizon:120,kolkata:130,hobart:120,tf2000:160,istanbul:80,barbaros:80,gabya:85,fremm:110,fdi:90,lafayette:75,constellation:120,perry:80,lcsf:75,type23:100,type26:120,sachsen:110,f125:100,gorshkov:110,krivak:75,type054:95,shivalik:110,halifax:90,nansen:95,anzac:80,mogami:95,ada:65,visby:40,saar6:75,k130:60,steregus:70,karakurt:50,type056:55,gowind:75,kaliyon:50,kilic:40,skjold:35,tarantul:40,type022:30,tuzla:35,cyclone:35,iowa:250,yamato:270,bismarck:230,hood:220,yavuz:170,roma:220,richelieu:220,nagato:220,virginia:100,ohio:160,seawolf:110,losangeles:100,akulatayfun:240,borei:170,yasen:130,akula:130,kilo:80,reis:60,gur:55,type212:60,astute:100,vanguard:150,triomphant:140,suffren:85,soryu:80,type094:120,type093:95,gotland:55,konteyner:30,tanker:30,kargo2:30};
 function newGame(){
   const S={ep:1,q:0,b:Math.floor(Date.now()/1000),v:0,fx:0,turn:1,T:{},N:{},R:{},A:{},O:[],M:[],L:[],i:1,win:''};
   for(const t of TI)S.T[t]=X[t]?[X[t][1],X[t][2],0]:[t,D[t][2],0];
-  for(const n of NI)S.N[n]={g:0,h:0,r:0,c:0,p:''};
+  for(const n of NI)S.N[n]={g:0,h:0,r:0,c:0,p:'',u:[]};
   for(const n of NI)S.N[n].g=income(S,n);
   return S}
 const own=(S,n)=>TI.filter(t=>S.T[t][0]==n);
@@ -221,6 +224,12 @@ function cmd(S,n,c){
   if(!c||!has(S.N,n)||!alive(S,n))return'Ülken savaş dışı kaldı.';
   const me=S.N[n],num=v=>Number.isInteger(v)&&v>0;
   if(c.k=='y'){me.r=me.r?0:1;return''}
+  if(c.k=='u'){// 3D araç satın al
+    if(typeof c.v!='string'||!has(FI,c.v))return'Böyle bir araç yok.';me.u=me.u||[];if(!FI[c.v]||me.u.includes(c.v))return'Bu araç zaten senin.';if(me.g<FI[c.v])return'Paran yetmiyor.';me.g-=FI[c.v];me.u.push(c.v);return''}
+  if(c.k=='d'){// 3D savaş ödülü: tur başına en fazla 60 para, 30 bin asker hasarı
+    if(!has(S.T,c.t)||!num(c.p)||!num(c.n)||rel(S,n,S.T[c.t][0])!='w')return'';
+    if(!me.od||me.od[0]!=S.turn)me.od=[S.turn,0,0];const p=Math.min(c.p,30,60-me.od[1]),a=Math.min(c.n,15,30-me.od[2],Math.max(0,S.T[c.t][1]-1));
+    me.od[1]+=p;me.od[2]+=a;me.g+=p;S.T[c.t][1]-=a;return''}
   if(c.k=='e'){// bütün topraklara eşit asker
     const L=own(S,n);if(L.length<2)return'Dağıtmak için en az 2 toprağın olmalı.';
     const s=L.reduce((a,t)=>a+S.T[t][1],0),b=Math.floor(s/L.length);L.forEach((t,i)=>S.T[t][1]=b+(i<s%L.length?1:0));return''}
@@ -320,7 +329,7 @@ function hash(n,p){let o='';for(const k of[1,2]){let a=0xdeadbeef^k,b=0x41c6ce57
 try{for(const k of['hs-dunya','hs-giris','hs-dunya-2','hs-giris-2'])localStorage.removeItem(k)}catch{}
 const MEM={};// tarayıcı kaydetmeye izin vermezse bellekte tut
 const store=(k,v)=>{if(v===null)delete MEM[k];else if(v!==undefined)MEM[k]=JSON.stringify(v);try{v===undefined?0:v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return JSON.parse(localStorage.getItem(k))}catch{return MEM[k]?JSON.parse(MEM[k]):null}};
-function pack(S,max=1e9){const v={ep:S.ep,q:S.q,b:S.b,v:S.v,fx:S.fx,u:S.turn,w:S.win,i:S.i,T:TI.map(t=>[NI.indexOf(S.T[t][0]),S.T[t][1],S.T[t][2]]),N:NI.map(n=>{const N=S.N[n];return[N.g,N.h,N.r,N.c,N.p]}),R:S.R,A:Object.keys(S.A),O:S.O,M:S.M,L:S.L.slice(),h:S.hit||[],l:dead?Math.max(0,Math.round((dead-Date.now())/1000)):-1};
+function pack(S,max=1e9){const v={ep:S.ep,q:S.q,b:S.b,v:S.v,fx:S.fx,u:S.turn,w:S.win,i:S.i,T:TI.map(t=>[NI.indexOf(S.T[t][0]),S.T[t][1],S.T[t][2]]),N:NI.map(n=>{const N=S.N[n];return[N.g,N.h,N.r,N.c,N.p,N.u||[]]}),R:S.R,A:Object.keys(S.A),O:S.O,M:S.M,L:S.L.slice(),h:S.hit||[],l:dead?Math.max(0,Math.round((dead-Date.now())/1000)):-1};
   const z=()=>new TextEncoder().encode(JSON.stringify(v)).length;while(z()>max&&v.L.length)v.L.pop();return v}
 function unpack(p){const I=v=>{if(!Number.isInteger(v)||v<0)throw 0;return v},id=(o,k)=>{if(!has(o,k))throw 0;return k};
   const S={ep:I(p.ep),q:I(p.q),b:Number.isInteger(p.b)&&p.b>0?p.b:0,fx:[1,2,3,4,5,6].includes(p.fx)?p.fx:0,v:[1,2].includes(p.v)?p.v:0,turn:I(p.u),win:p.w?id(D,p.w):'',i:I(p.i),T:{},N:{},R:{},A:{},hit:p.h.filter(t=>has(MAP.t,t)),
@@ -328,7 +337,7 @@ function unpack(p){const I=v=>{if(!Number.isInteger(v)||v<0)throw 0;return v},id
     M:p.M.slice(0,200).map(m=>({i:I(m.i),o:id(D,m.o),f:id(MAP.t,m.f),t:id(MAP.t,m.t),n:I(m.n),e:I(m.e),s:I(m.s)})),
     L:p.L.slice(0,12).map(l=>[I(l[0]),String(l[1]).slice(0,200)])};
   TI.forEach((t,i)=>S.T[t]=[id(D,NI[p.T[i][0]]),I(p.T[i][1]),Math.min(3,I(p.T[i][2]))]);
-  NI.forEach((n,i)=>{const a=p.N[i];S.N[n]={g:I(a[0]),h:a[1]?1:0,r:a[2]?1:0,c:a[3]?1:0,p:/^[0-9a-f]{16}$/.test(a[4])?a[4]:''}});
+  NI.forEach((n,i)=>{const a=p.N[i];S.N[n]={g:I(a[0]),h:a[1]?1:0,r:a[2]?1:0,c:a[3]?1:0,p:/^[0-9a-f]{16}$/.test(a[4])?a[4]:'',u:Array.isArray(a[5])?a[5].filter(x=>has(FI,x)).slice(0,600):[]}});
   for(const a of NI)for(const b of NI)if(a<b&&['w','i'].includes(p.R[a+'-'+b]))S.R[a+'-'+b]=p.R[a+'-'+b];
   if(Array.isArray(p.A))for(const a of NI)for(const b of NI)if(a<b&&p.A.includes(a+'-'+b))S.A[a+'-'+b]=1;
   return S}
@@ -367,6 +376,8 @@ function lead(net){
         if(hash('admin',m.ak.slice(0,40))!==ADMIN){bad.set('a'+pid,[b[0]>=5?1:b[0]+1,Date.now()+30000]);return rep({e:'Admin kodu yanlış.',ad:0})}
         bad.delete('a'+pid);AD.add(pid);return rep({ad:1})}
       if(m.aq){AD.delete(pid);return}
+      if(m.g3){// 3D dünyadaki araçların yeri: diğer oyunculara aktar
+        const n=P.get(pid),g=m.g3;if(!n||typeof g!='object'||JSON.stringify(g).length>500)return;for(const k of P.keys())if(k!=pid){const y={...g,u:n,f:pid,ben:k};k=='me'?g3net(y):net.to(k,{g3:y})}return}
       if(m.as){if(!AD.has(pid))return rep({e:'Önce admin kodunu gir.',ad:0});const e=adminSet(S,m.as);if(e)return rep({e});rep({e:'Kaydedildi.'});push();return check()}
       if('v' in m){if(!P.has(pid)&&!AD.has(pid))return rep({e:'Hızı değiştirmek için önce ülkene gir.'});if(![0,1,2].includes(m.v)||m.v==S.v)return;
         S.v=m.v;log(S,`${P.has(pid)?D[P.get(pid)][0]:'Yönetici'} oyun hızını ${HIZ[S.v][1]} yaptı.`);quick(S);clock();push();S.hit=[];return}
@@ -376,9 +387,9 @@ function lead(net){
       if(m.ng){if(!S.win)return;if(!AD.has(pid))return rep({e:'Yeni oyunu yalnızca yönetici başlatabilir. Fetihler silinmesin diye.'});const o=S;S=newGame();S.ep=o.ep+1;S.fx=6;S.v=o.v;S.q=o.q;for(const z of NI){S.N[z].p=o.N[z].p;S.N[z].c=o.N[z].c}seat();log(S,'Yeni oyun başladı.');clock();return push()}
       if(m.c){const e=cmd(S,n,m.c);if(e)rep({e});push();S.hit=[];check()}}};
   if(dead<Date.now()+5000)clock();push()}
-function reply(m){if(!m||typeof m!='object')return;
+function reply(m){if(!m||typeof m!='object')return;if(m.g3)return g3net(m.g3);
   if(m.ad!==undefined){ADM=!!m.ad;if(!ADM)ACODE='';else toast('Yönetici girişi açık. Düzenlemek için haritada bir ülkeye dokun.');render(null);sheet();if(!$('side').hidden)side()}
-  if(m.e)toast(String(m.e));if(m.no)say(String(m.no),1);
+  if(m.e){toast(String(m.e));G3?.contentWindow.postMessage({hs3d:1,soz:String(m.e)},'*')}if(m.no)say(String(m.no),1);
   if(m.out){ME='';want=store('hs-giris-3',null);sel='';render(null);sheet();$('home').hidden=false}
   if(has(D,m.ok)){const first=ME!=m.ok;ME=m.ok;want=store('hs-giris-3',{n:ME,p:String(m.p)});if(m.t)toast(m.t);if(first){say('');$('home').hidden=true;$('sifre').value='';render(null);const t=V&&own(V,ME)[0];if(t){const[w,h]=size();centre(t,Math.max(w/W,h*.78/HH))}else toast('Ülken haritadan silinmiş. Yeni oyunu bekle ya da başka ülkeye gir.')}}}
 function act(m){if(H)H.msg('me',m,reply);else if(NET?.send)NET.send(m);else toast('Bağlantı bekleniyor…')}
@@ -510,7 +521,7 @@ function paint(){const S=V;for(const t of TI){const p=$('t-'+t);p.setAttribute('
 function render(old){
   if(!V)return;
   if(old&&(old.turn!=V.turn||old.q!=V.q))for(const t of V.hit){const p=$('t-'+t);p.classList.remove('hit');void p.getBoundingClientRect();p.classList.add('hit')}
-  paint();topbar();if(!$('side').hidden&&!$('side').contains(document.activeElement?.closest?.('input')))side();
+  paint();topbar();g3yolla();if(!$('side').hidden&&!$('side').contains(document.activeElement?.closest?.('input')))side();
   // kaydırıcı kullanılırken sayfayı bozma
   if((!old||old.turn!=V.turn||sig(old)!=sig(V))&&!$('af')?.contains(document.activeElement)&&!['tn','tp'].includes(document.activeElement?.id))sheet();
   if(old){const o=V.O.find(o=>o.t==ME&&!old.O.some(q=>q.f==o.f&&q.t==o.t&&q.k==o.k));if(o)toast(`${D[o.f][0]} ${teklif(o)}. "Durum"a bak.`);
@@ -518,9 +529,9 @@ function render(old){
   if(V.win&&!old?.win)toast(D[V.win][0]+' oyunu kazandı!')}
 const sig=S=>sel?JSON.stringify([S.v,ME&&esit(S,ME),S.T[sel],ME&&S.N[ME].g,ME&&S.R[pk(ME,S.T[sel][0])],S.N[S.T[sel][0]].h,S.M.length,S.O,S.A]):'';
 function topbar(){const S=V,t=$('top');t.hidden=false;const n=ME&&S.N[ME],on=NI.filter(z=>S.N[z].h).length;
-  t.innerHTML=`<b class="n">${ME?esc(D[ME][0]):'Harita Savaşı'}</b>${n?`<span class="st">Para <b>${n.g}</b> (+${income(S,ME)})</span><span class="st">Ordu <b>${fm(army(S,ME))}</b>${yol(S)?` (${fm(yol(S))} yolda)`:''}</span><span class="st">Toprak <b>${own(S,ME).length}/${WIN}</b></span>`:''}<span class="st">Tur <b>${S.turn}</b>${dead?' · <b id="tm"></b>':''}${S.v?` · <b>${HIZ[S.v][1]}</b>`:''}</span><span class="st"><b>${on}</b> çevrimiçi</span><span class="r"><button id="reh">Rehber</button><button id="dur">Durum${S.O.some(o=>o.t==ME)?' •':''}</button>${!ME?'<button class="go" id="gi">Giriş yap</button>':S.win?'<button class="go" id="ng">Yeni oyun</button>':alive(S,ME)?`<button class="go" id="end">${n.r?'Bekleniyor…':'Turu bitir'}</button>`:''}</span>`;
+  t.innerHTML=`<b class="n">${ME?esc(D[ME][0]):'Harita Savaşı'}</b>${n?`<span class="st">Para <b>${n.g}</b> (+${income(S,ME)})</span><span class="st">Ordu <b>${fm(army(S,ME))}</b>${yol(S)?` (${fm(yol(S))} yolda)`:''}</span><span class="st">Toprak <b>${own(S,ME).length}/${WIN}</b></span>`:''}<span class="st">Tur <b>${S.turn}</b>${dead?' · <b id="tm"></b>':''}${S.v?` · <b>${HIZ[S.v][1]}</b>`:''}</span><span class="st"><b>${on}</b> çevrimiçi</span><span class="r">${inClaude()?'':'<button id="g3b">Gerçekçi 3D</button>'}<button id="reh">Rehber</button><button id="dur">Durum${S.O.some(o=>o.t==ME)?' •':''}</button>${!ME?'<button class="go" id="gi">Giriş yap</button>':S.win?'<button class="go" id="ng">Yeni oyun</button>':alive(S,ME)?`<button class="go" id="end">${n.r?'Bekleniyor…':'Turu bitir'}</button>`:''}</span>`;
   const o=(i,f)=>{if($(i))$(i).onclick=f};
-  o('end',()=>play({k:'y'}));o('dur',()=>{$('side').hidden=false;side()});o('reh',()=>info(sel||ME&&own(S,ME)[0]||'shadow'));o('gi',()=>login());o('ng',()=>act({ng:1}))}
+  o('end',()=>play({k:'y'}));o('dur',()=>{$('side').hidden=false;side()});o('reh',()=>info(sel||ME&&own(S,ME)[0]||'shadow'));o('g3b',g3ac);o('gi',()=>login());o('ng',()=>act({ng:1}))}
 new ResizeObserver(()=>{const h=$('top').offsetHeight+10;$('zoom').style.top=$('toast').style.top=h+'px'}).observe($('top'));
 const TK={y:'s',n:100,p:100};// yazılan ticaret teklifi, ekran yenilenince silinmesin
 function sheet(open){const s=$('sheet'),S=V;if(open===undefined&&s.hidden&&sel)return;if(!sel||!S){s.hidden=true;return}
@@ -589,8 +600,21 @@ addEventListener('keydown',e=>{if(e.key=='Escape')$('info').hidden=true});
 
 /* ---------- giriş ---------- */
 function say(s,bad){$('hmsg').textContent=s;$('hmsg').className=bad?'w':'soft'}
+/* Gerçekçi 3D mod: ayrı sayfa, oyunun üstünde tam ekran açılır; dünya arkada yürümeye devam eder */
+let G3=null;
+function g3ac(){if(G3)return;G3=document.createElement('iframe');G3.title='Gerçekçi 3D dünya';G3.allow='fullscreen; autoplay';G3.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:99;background:#02040a';
+  G3.src=/github\.io$|^localhost$|^127\./.test(location.hostname)?'gercek/':'https://keremsarpb-web.github.io/harita-savasi/gercek/';document.body.append(G3);G3.onload=()=>G3?.focus()}
+function g3yolla(){if(!G3||!V)return;const S=V,R={};if(ME)for(const n of NI)if(n!=ME)R[n]={w:'savas',i:'dost'}[rel(S,ME,n)]||'baris';
+  G3.contentWindow?.postMessage({hs3d:1,durum:{me:ME,para:ME?S.N[ME].g:0,T:S.T,N:Object.fromEntries(NI.map(n=>[n,[D[n][0],D[n][1]]])),R,sahip:ME?S.N[ME].u||[]:[]}},'*')}
+function g3net(g){if(g&&typeof g=='object')G3?.contentWindow?.postMessage({hs3d:1,net:g},'*')}
+addEventListener('message',e=>{const m=e.data;if(!G3||e.source!==G3.contentWindow||!m?.hs3d)return;
+  if(m.hazir)g3yolla();if(m.kapat){G3.remove();G3=null;$('map').focus?.()}if(!ME)return;
+  if(m.cmd?.k=='u'&&typeof m.cmd.v=='string')play({k:'u',v:m.cmd.v});
+  if(m.odul)play({k:'d',p:m.odul.p,t:m.odul.t,n:m.odul.n});
+  if(m.net&&typeof m.net=='object'){if(H)H.msg('me',{g3:m.net},reply);else NET?.send?.({g3:m.net})}});
 function login(n){if(n)$('ulke').value=n;$('home').hidden=false;$('sifre').value='';if(NET)say('')}
 $('ulke').innerHTML=NI.map(n=>`<option value="${n}">${esc(D[n][0])}</option>`).join('');
+if(inClaude())$('g3h').hidden=true;$('g3h').onclick=()=>g3ac();
 $('izle').onclick=()=>{$('home').hidden=true};
 $('hf').onsubmit=e=>{e.preventDefault();const n=$('ulke').value;act({l:n,p:hash(n,$('sifre').value.trim())})};
 want=store('hs-giris-3');if(want&&!has(D,want.n))want=null;if(want)$('ulke').value=want.n;
