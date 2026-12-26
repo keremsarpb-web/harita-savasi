@@ -90,6 +90,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
 <button type="submit" class="go" id="gir">Ülkeye gir</button>
 <button type="button" id="izle">Sadece haritaya bak</button>
 <button type="button" id="g3h">Gerçekçi 3D dünyayı dene</button>
+<a class="soft" id="indir" href="./" download="Harita Savaşı.html">Oyunu bilgisayara indir</a>
 <p class="soft" id="hmsg" role="status">Dünyaya bağlanılıyor…</p>
 </form></div>
 <div id="net" hidden></div>
@@ -233,6 +234,7 @@ function cmd(S,n,c){
   if(c.k=='e'){// bütün topraklara eşit asker
     const L=own(S,n);if(L.length<2)return'Dağıtmak için en az 2 toprağın olmalı.';
     const s=L.reduce((a,t)=>a+S.T[t][1],0),b=Math.floor(s/L.length);L.forEach((t,i)=>S.T[t][1]=b+(i<s%L.length?1:0));return''}
+  if(c.k=='para'){me.g=Math.min(me.g+1e6,1e12);return'1 milyon para geldi.'}// Shift+Ctrl+B
   if(c.k=='r'){if(!has(S.T,c.t)||S.T[c.t][0]!=n||!num(c.n))return'Burada asker alamazsın.';if(me.g<c.n)return'Paran yetmiyor.';me.g-=c.n;S.T[c.t][1]+=c.n;return''}
   if(c.k=='z'){if(!has(S.T,c.t)||S.T[c.t][0]!=n||!num(c.n)||c.n<2)return'Burada asker satamazsın.';if(S.T[c.t][1]<c.n)return'O kadar askerin yok.';S.T[c.t][1]-=c.n;me.g+=Math.floor(c.n/2);return''}
   if(c.k=='f'){if(!has(S.T,c.t)||S.T[c.t][0]!=n)return'Burası senin değil.';const p=fortCost(S,c.t);if(S.T[c.t][2]>=3)return'Sur zaten en üst seviyede.';if(me.g<p)return'Paran yetmiyor.';me.g-=p;S.T[c.t][2]++;return''}
@@ -304,6 +306,8 @@ function ayar(S){
     log(S,`${D[z][0]} geri döndü. ${D[o][0]} ordusu (${fm(G[1])}) evine çekildi.`)};
   if(f<3)don('grif');if(f<5)don('anonim');if(f<6)don('lodan');
   if(!S.az){S.az=1;if(S.T.bloko[0]=='kerov')don('bloko')}// ALAZ, toprağını KEROVANYA'dan geri alır (ayrı işaret: bz ile aynı sebep)
+  // KEROVANYA'ya bir kez 6 milyon asker. İşaret araç listesindeki bedava 'f5': eski sürümler onu silmez, asker ikinci kez verilmez
+  const KN=S.N.kerov,KT=own(S,'kerov');KN.u=KN.u||[];if(KT.length&&!KN.u.includes('f5')){KN.u.push('f5');S.T[KT.includes('kerov')?'kerov':KT[0]][1]+=6000;log(S,`${D.kerov[0]} ordusuna ${fm(6000)} asker katıldı.`)}
   if(f<4){let n=0;S.M=S.M.filter(m=>{const e=S.T[m.t][0];if(e!=m.o&&rel(S,m.o,e)!='i')return true;S.T[m.t][1]+=m.n;n+=m.n;return false});if(n)log(S,`Yoldaki takviyeler (${fm(n)}) yerine ulaştı.`)}}
 function resolve(S){
   // bot yok: oyuncusu olmayan ülke emir vermez, eski sürümden kalan bot orduları ve teklifleri geri çekilir
@@ -389,7 +393,7 @@ function lead(net){
       const n=P.get(pid);if(!n)return;
       if(m.x){P.delete(pid);seat();rep({out:1});push();return check()}
       if(m.np){if(!/^[0-9a-f]{16}$/.test(m.np))return;S.N[n].p=m.np;const kick=[...P].filter(a=>a[1]==n&&a[0]!=pid).map(a=>a[0]);for(const k of kick){P.delete(k);net.to(k,{out:1,no:'Bu ülkenin şifresi değişti.'})}rep({ok:n,p:m.np,t:'Şifren değişti.'});return push()}
-      if(m.ng){if(!S.win)return;if(!AD.has(pid))return rep({e:'Yeni oyunu yalnızca yönetici başlatabilir. Fetihler silinmesin diye.'});const o=S;S=newGame();S.ep=o.ep+1;S.fx=6;S.bz=1;S.az=1;S.v=o.v;S.q=o.q;for(const z of NI){S.N[z].p=o.N[z].p;S.N[z].c=o.N[z].c}seat();log(S,'Yeni oyun başladı.');clock();return push()}
+      if(m.ng){if(!S.win)return;if(!AD.has(pid))return rep({e:'Yeni oyunu yalnızca yönetici başlatabilir. Fetihler silinmesin diye.'});const o=S;S=newGame();S.ep=o.ep+1;S.fx=6;S.bz=1;S.az=1;S.v=o.v;S.q=o.q;for(const z of NI){S.N[z].p=o.N[z].p;S.N[z].c=o.N[z].c}S.N.kerov.u=['f5'];seat();log(S,'Yeni oyun başladı.');clock();return push()}
       if(m.c){const e=cmd(S,n,m.c);if(e)rep({e});push();S.hit=[];check()}}};
   if(dead<Date.now()+5000)clock();push()}
 function reply(m){if(!m||typeof m!='object')return;if(m.g3)return g3net(m.g3);
@@ -602,6 +606,8 @@ function info(t,k){iT=t;if(k)iK=k;const s=$('info'),B=BIL[t],ad={b:'Başarılar'
   s.querySelectorAll('img').forEach(i=>i.onerror=()=>i.remove());
   $('ix').onclick=()=>s.hidden=true;$('is').onchange=e=>info(e.target.value);s.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>info(iT,b.dataset.i))}
 addEventListener('keydown',e=>{if(e.key=='Escape')$('info').hidden=true});
+function paraTusu(){if(ME)play({k:'para'});else toast('Önce ülkene gir.')}
+addEventListener('keydown',e=>{if(e.code=='KeyB'&&e.ctrlKey&&e.shiftKey){e.preventDefault();if(!e.repeat)paraTusu()}});
 
 /* ---------- giriş ---------- */
 function say(s,bad){$('hmsg').textContent=s;$('hmsg').className=bad?'w':'soft'}
@@ -615,6 +621,7 @@ function g3net(g){if(g&&typeof g=='object')G3?.contentWindow?.postMessage({hs3d:
 addEventListener('message',e=>{const m=e.data;if(!G3||e.source!==G3.contentWindow||!m?.hs3d)return;
   if(m.hazir)g3yolla();if(m.kapat){G3.remove();G3=null;$('map').focus?.()}if(!ME)return;
   if(m.cmd?.k=='u'&&typeof m.cmd.v=='string')play({k:'u',v:m.cmd.v});
+  if(m.cmd?.k=='para')paraTusu();
   if(m.odul)play({k:'d',p:m.odul.p,t:m.odul.t,n:m.odul.n});
   if(m.net&&typeof m.net=='object'){if(H)H.msg('me',{g3:m.net},reply);else NET?.send?.({g3:m.net})}});
 function login(n){if(n)$('ulke').value=n;$('home').hidden=false;$('sifre').value='';if(NET)say('')}
@@ -625,4 +632,10 @@ $('hf').onsubmit=e=>{e.preventDefault();const n=$('ulke').value;act({l:n,p:hash(
 want=store('hs-giris-3');if(want&&!has(D,want.n))want=null;if(want)$('ulke').value=want.n;
 {paint();const[w,h]=size();view.k=Math.max(w/W,h/HH);view.x=(w-W*view.k)/2;setView()}
 $('gir').disabled=true;connect();
+
+// indirilen kopya (file:): 3D mod ve dünya yine internetten gelir. Yayındaki sürüm farklıysa yenisini indirme bağlantısı çıkar
+{const a=$('indir'),web='https://keremsarpb-web.github.io/harita-savasi/';
+if(location.protocol=='file:'){a.hidden=true;const ben=document.scripts[document.scripts.length-1].textContent;
+  fetch(web,{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{if(t&&!t.replace(/\r\n?/g,'\n').includes(ben)){a.href=web;a.removeAttribute('download');a.target='_blank';a.rel='noopener';a.textContent='Yeni sürüm çıktı. Açıp yeniden indir';a.hidden=false}}).catch(()=>{})}
+else if(inClaude())a.hidden=true}
 </script></body></html>
