@@ -515,8 +515,8 @@ function paint(){const S=V;for(const t of TI){const p=$('t-'+t);p.setAttribute('
   const as=t=>S?S.T[t][1]:X[t]?X[t][2]:D[t][2];for(const t of TI)for(const e of $('l-'+t).children)e.textContent='';
   for(const z of bolge(S)){const[a,b]=$('l-'+z.m).children;a.textContent=z.L.length>1?D[z.o][0]:nm(S,z.m);b.textContent=fm(z.L.reduce((n,t)=>n+as(t),0))}
   borders(S);
-  $('arrows').innerHTML=(S?.M||[]).map(m=>{const f=cikis(S,m);if(!f)return'';const a=MAP.t[f],b=MAP.t[m.t],cx=(a.x+b.x)/2,cy=(a.y+b.y)/2-Math.abs(a.x-b.x)*.18-14,mx=(a.x+2*cx+b.x)/4,my=(a.y+2*cy+b.y)/4;
-    return`<path class="ar" d="M${a.x} ${a.y}Q${cx} ${cy} ${b.x} ${b.y}" style="stroke:#fff;stroke-width:6;stroke-dasharray:none;opacity:.7"/><path class="ar" d="M${a.x} ${a.y}Q${cx} ${cy} ${b.x} ${b.y}" stroke="${D[m.o][1]}"/><text x="${mx}" y="${my}" font-size="${14/view.k}">${fm(+m.n)}</text>`}).join('');
+  $('arrows').innerHTML=(S?.M||[]).map(m=>{const f=cikis(S,m);if(!f)return'';const a=MAP.t[f],b=MAP.t[m.t],cx=(a.x+b.x)/2,cy=(a.y+b.y)/2-Math.abs(a.x-b.x)*.18-14,mx=(a.x+2*cx+b.x)/4,my=(a.y+2*cy+b.y)/4,q=Math.atan2(b.y-cy,b.x-cx)*180/Math.PI,z=1/view.k;
+    return`<path class="ar" d="M${a.x} ${a.y}Q${cx} ${cy} ${b.x} ${b.y}" style="stroke:#fff;stroke-width:6;stroke-dasharray:none;opacity:.7"/><path class="ar" d="M${a.x} ${a.y}Q${cx} ${cy} ${b.x} ${b.y}" stroke="${D[m.o][1]}"/><circle cx="${a.x}" cy="${a.y}" r="${5*z}" fill="${D[m.o][1]}" stroke="#fff" stroke-width="${2*z}"/><path d="M0 0L-20 -10L-15 0L-20 10Z" transform="translate(${b.x} ${b.y})rotate(${q})scale(${z})" fill="${D[m.o][1]}" stroke="#fff" stroke-width="2"/><text x="${mx}" y="${my}" font-size="${14*z}">${fm(+m.n)} → ${esc(nl(S,m.t))}</text>`}).join('');
   setView()}
 function render(old){
   if(!V)return;
