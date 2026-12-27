@@ -372,6 +372,7 @@ function lead(net){
       if(typeof m.ak=='string'){const b=bad.get('a'+pid)||[0,0];if(b[0]>=5&&Date.now()<b[1])return rep({e:'Çok fazla yanlış deneme. 30 saniye bekle.'});
         if(hash('admin',m.ak.slice(0,40))!==ADMIN){bad.set('a'+pid,[b[0]>=5?1:b[0]+1,Date.now()+30000]);return rep({e:'Admin kodu yanlış.',ad:0})}
         bad.delete('a'+pid);AD.add(pid);return rep({ad:1})}
+      if(m.dv){if(pid!='me'&&P.get(pid)=='kerov'&&P.get('me')!='kerov')net.devret?.(pid);return}
       if(m.aq){AD.delete(pid);return}
       if(m.g3){// 3D dünyadaki araçların yeri: diğer oyunculara aktar
         const n=P.get(pid),g=m.g3;if(!n||typeof g!='object'||JSON.stringify(g).length>500)return;for(const k of P.keys())if(k!=pid){const y={...g,u:n,f:pid,ben:k};k=='me'?g3net(y):net.to(k,{g3:y})}return}
@@ -389,7 +390,7 @@ function reply(m){if(!m||typeof m!='object')return;if(m.g3)return g3net(m.g3);
   if(m.ad!==undefined){ADM=!!m.ad;if(!ADM)ACODE='';else toast('Yönetici girişi açık. Düzenlemek için haritada bir ülkeye dokun.');render(null);sheet();if(!$('side').hidden)side()}
   if(m.e){toast(String(m.e));G3?.contentWindow.postMessage({hs3d:1,soz:String(m.e)},'*')}if(m.no)say(String(m.no),1);
   if(m.out){ME='';want=store('hs-giris-3',null);sel='';render(null);sheet();$('home').hidden=false}
-  if(has(D,m.ok)){const first=ME!=m.ok;ME=m.ok;want=store('hs-giris-3',{n:ME,p:String(m.p)});if(m.t)toast(m.t);if(first){say('');$('home').hidden=true;$('sifre').value='';render(null);const t=V&&own(V,ME)[0];if(t){const[w,h]=size();centre(t,Math.max(w/W,h*.78/HH))}else toast('Ülken haritadan silinmiş. Yeni oyunu bekle ya da başka ülkeye gir.')}}}
+  if(has(D,m.ok)){const first=ME!=m.ok;ME=m.ok;want=store('hs-giris-3',{n:ME,p:String(m.p)});if(m.t)toast(m.t);devIste();if(first){say('');$('home').hidden=true;$('sifre').value='';render(null);const t=V&&own(V,ME)[0];if(t){const[w,h]=size();centre(t,Math.max(w/W,h*.78/HH))}else toast('Ülken haritadan silinmiş. Yeni oyunu bekle ya da başka ülkeye gir.')}}}
 function act(m){if(H)H.msg('me',m,reply);else if(NET?.send)NET.send(m);else toast('Bağlantı bekleniyor…')}
 const play=c=>act({c});
 function admin(k){if(inClaude()&&!H)return toast('Yönetici girişi yalnızca normal tarayıcıda çalışır.');ACODE=k.trim().toUpperCase();act({ak:ACODE});setTimeout(()=>{if(ACODE&&!ADM)toast(SUNUCU?'Sunucudan yanıt gelmedi. Yeniden dene.':'Yanıt gelmedi. Dünyayı yürüten oyuncunun da yeni sürümü açması gerekiyor.')},5000)}
@@ -416,23 +417,32 @@ function yerel(){if(!SUNUCU||!ADM||!V)return null;try{const p=store('hs-dunya-3'
 async function viaPeer(live){
   await loadPeer();const opt=window.PEER_OPT||{};
   const open=id=>{const p=id?new Peer(id,opt):new Peer(opt);return limit(new Promise((ok,no)=>{p.once('open',()=>ok(p));p.once('error',no)}),12000).catch(e=>{p.destroy();throw e})};
+  let q=null;
+  if(DEVRAL>Date.now()){while(live()&&!q&&Date.now()<DEVRAL)q=await open(WORLD).catch(()=>wait(500));DEVRAL=0;if(!live()){q?.destroy();throw 0}if(q)toast('Dünyayı artık sen yürütüyorsun.')}
+  if(!q){if(BEKLE>Date.now())await wait(1500);// KEROVANYA yerini alsın
   // önce yürüyen dünyaya katıl
   const p=await open();
   try{const c=p.connect(WORLD,{reliable:true});await limit(new Promise((ok,no)=>{c.once('open',ok);p.once('error',no);c.once('error',no)}),9000);
     if(!live())throw 0;let last=Date.now();const send=m=>{if(c.open)c.send(m)},st=follow(send);
     const iv=setInterval(()=>{send({b:1});if(Date.now()-last>14000)lost()},3000),lost=()=>{clearInterval(iv);if(live()&&NET===me)connect()};
     const me={send,close(){clearInterval(iv);p.destroy()}};NET=me;p.on('error',()=>{});c.on('close',lost);
-    await limit(new Promise(ok=>c.on('data',m=>{last=Date.now();if(m?.s){st(m.s);ok()}else if(m&&!m.b)reply(m)})),8000);return}
+    await limit(new Promise(ok=>c.on('data',m=>{last=Date.now();if(m?.s){st(m.s);ok();if(!m.dv)BEKLE=0;else if(NET===me)devir(m.dv)}else if(m&&!m.b)reply(m)})),8000);return}
   catch(e){p.destroy();if(!live())throw e}
+  if(BEKLE>Date.now())throw Error('devir');// dünya KEROVANYA'ya geçiyor, yerini kapma
   // yürüten yoksa dünyayı bu cihaz yürütür
-  const q=await open(WORLD);if(!live()){q.destroy();throw 0}
+  q=await open(WORLD);if(!live()){q.destroy();throw 0}}
   const cs=new Map,snd=(c,m)=>{try{if(c?.open)c.send(m)}catch{}};let end=0;
   const beat=setInterval(()=>{for(const[k,c]of cs){snd(c,{b:1});if(Date.now()-c.last>20000)bye(k)}},3000);
   const bye=k=>{const c=cs.get(k);if(!c)return;cs.delete(k);H?.leave(k);try{c.close()}catch{}};
-  const me={cast(v){for(const c of cs.values())snd(c,{s:v})},to(k,m){snd(cs.get(k),m)},close(){end=1;clearInterval(beat);q.destroy()}};
+  const me={cast(v){for(const c of cs.values())snd(c,{s:v})},to(k,m){snd(cs.get(k),m)},close(){end=1;clearInterval(beat);q.destroy()},
+    devret(k){const s=pack(V);H=null;BEKLE=Date.now()+12000;for(const[j,c]of cs)snd(c,{s,dv:j==k?1:2});setTimeout(()=>{if(NET===me)connect()},400)}};
   const fail=()=>{if(!end&&NET===me)connect()};q.on('disconnected',fail);q.on('error',e=>{if(!['peer-unavailable','webrtc'].includes(e.type))fail()});
   q.on('connection',c=>{c.last=Date.now();c.on('open',()=>{cs.set(c.peer,c);if(V)snd(c,{s:pack(V)})});c.on('data',m=>{c.last=Date.now();if(m&&typeof m=='object'&&!m.b)H?.msg(c.peer,m,o=>snd(c,o))});c.on('close',()=>bye(c.peer));c.on('error',()=>bye(c.peer))});
   NET=me;lead(me)}
+// dünyayı hep KEROVANYA'nın oyuncusu yürütür: girince yürüten cihazdan ister, o da son durumu verip çekilir. KEROVANYA yokken başka bir oyuncu yürütür.
+let DEVRAL=0,BEKLE=0,devSon=0,devT=0;
+function devIste(){clearTimeout(devT);if(ME!='kerov'||H||!NET?.send||document.hidden)return;const k=devSon+20000-Date.now();if(k>0){devT=setTimeout(devIste,k);return}devSon=Date.now();NET.send({dv:1})}
+function devir(k){if(k==1){DEVRAL=Date.now()+10000;connect()}else BEKLE=Date.now()+12000}
 function alone(s){const me={cast(){},to(){},close(){}};NET=me;lead(me);setTimeout(()=>net(s))}
 let ROOM=null;
 async function viaRoom(live){// Claude içinde: herkes kendi durumunu yayınlar, en küçük etiketli cihaz yürütür
@@ -455,7 +465,7 @@ async function viaRoom(live){// Claude içinde: herkes kendi durumunu yayınlar,
     for(const p of ch.left)if(last.delete(p.peer)){delete er[p.peer];H?.leave(p.peer)}
     for(const p of ch.peers){if(p.sameTab||!Array.isArray(p.presence.q))continue;for(const x of p.presence.q)if(Array.isArray(x)&&x[0]>(last.get(p.peer)??0)&&x[1]&&typeof x[1]=='object'){last.set(p.peer,x[0]);H?.msg(p.peer,x[1],m=>to(p.peer,m))}}})}
 // telefon arka plana geçince dünyayı başkasına bırak, dönünce yeniden bağlan
-document.addEventListener('visibilitychange',()=>{ROOM?.presence({z:document.hidden?1:null}).catch(()=>{});if(document.hidden){if(H){gen++;drop()}}else if(!NET)connect()});
+document.addEventListener('visibilitychange',()=>{ROOM?.presence({z:document.hidden?1:null}).catch(()=>{});if(document.hidden){if(H){gen++;drop()}}else if(!NET)connect();else devIste()});
 addEventListener('pagehide',()=>{gen++;drop()});addEventListener('pageshow',e=>{if(e.persisted)connect()});
 setInterval(()=>{if(H&&dead&&Date.now()>dead)H.next();const e=$('tm');if(e&&dead)e.textContent=Math.max(0,Math.ceil((dead-Date.now())/1000))+' sn'},500);
 
