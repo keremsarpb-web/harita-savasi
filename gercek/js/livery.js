@@ -38,7 +38,7 @@ vec3 lvColor() {
   float c = mod(floor(p.x * 1.2) + floor(p.z * 1.2) + floor(p.y * 1.2), 2.0); return c < 0.5 ? lvC1 : lvC2;
 }`;
 
-function hook(m, u) {
+function hook(m, u, yeni) {
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aLv; varying vec3 lvP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nlvP = aLv;');
@@ -50,6 +50,10 @@ diffuseColor.rgb *= lvColor();
   float fade = clamp(1.0 - max(fwidth(g.x), fwidth(g.y)) * 4.0, 0.0, 1.0);
   diffuseColor.rgb *= 1.0 - (1.0 - line) * 0.22 * fade; }`);
   };
+  if (yeni) { m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, u); // Blender modelleri: panel çizgisi ve gölge modelin içinde, burada desen ve hafif kir
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 lvP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nlvP = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL).replace('#include <color_fragment>', `diffuseColor.rgb *= lvColor(); diffuseColor.rgb *= vColor.rgb;
+{ float kir = lvN(lvP * vec3(2.6, 2.6, 0.55)) * 0.6 + lvN(lvP * vec3(7.0, 7.0, 1.6) + 3.0) * 0.4; diffuseColor.rgb *= 0.9 + 0.17 * kir; }`); }; m.customProgramCacheKey = () => 'livery-yeni'; return; }
   m.customProgramCacheKey = () => 'livery2';
 }
 
@@ -74,7 +78,7 @@ export function applyLivery(root, lv, T) {
       if (!root.userData.procedural) { // dokuyu koru ama rengi aç: desen rengi baskın olsun
         m.color = new THREE.Color(1, 1, 1); if (m.map) m.map = m.map; m.metalness = Math.min(m.metalness ?? 0.3, 0.5);
       }
-      hook(m, u); o.userData.lvMat = m;
+      hook(m, u, o.userData.golge); o.userData.lvMat = m;
     }
     o.material = o.userData.lvMat;
   });

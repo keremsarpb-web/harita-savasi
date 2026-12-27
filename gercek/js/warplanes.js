@@ -16,13 +16,13 @@ const bombMat = new THREE.MeshStandardMaterial({ color: 0x5a6148, roughness: 0.6
 const tireMat = new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.9 });
 
 // ---- ulusal armalar
-const NATION = { f16: 'us', f15c: 'us', f15e: 'us', fa18e: 'us', f14: 'us', f22: 'us', f35a: 'us', f117: 'us', f4: 'us', f5: 'us', f86: 'us', a10: 'us', sr71: 'us', b52: 'us', b1b: 'us', b2: 'us', p51: 'us',
+export const NATION = { f16: 'us', f15c: 'us', f15e: 'us', fa18e: 'us', f14: 'us', f22: 'us', f35a: 'us', f117: 'us', f4: 'us', f5: 'us', f86: 'us', a10: 'us', sr71: 'us', b52: 'us', b1b: 'us', b2: 'us', p51: 'us',
   kaan: 'tr', hurjet: 'tr', mig15: 'ru', mig21: 'ru', mig29: 'ru', mig31: 'ru', su25: 'ru', su27: 'ru', su30: 'ru', su35: 'ru', su47: 'ru', su57: 'ru', tu160: 'ru',
   j10: 'cn', j20: 'cn', jf17: 'pk', typhoon: 'uk', spitfire: 'uk', rafale: 'fr', m2000: 'fr', gripen: 'se', bf109: 'de' };
 const insigCache = {};
 function star(x, cx, cy, r, ri) { x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? ri : r; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath(); }
 function rings(x, cols) { cols.forEach((c, i) => { x.fillStyle = c; x.beginPath(); x.arc(64, 64, 60 * (1 - i / cols.length * 0.95), 0, 7); x.fill(); }); }
-function insignia(n) {
+export function insignia(n) {
   if (insigCache[n]) return insigCache[n];
   const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
   if (n === 'us') { x.fillStyle = '#f2f2f2'; x.fillRect(4, 50, 120, 28); x.fillStyle = '#b5182b'; x.fillRect(4, 60, 120, 8); x.fillStyle = '#1f3a7a'; x.beginPath(); x.arc(64, 64, 40, 0, 7); x.fill(); x.fillStyle = '#f2f2f2'; star(x, 64, 66, 36, 14); x.fill(); }
