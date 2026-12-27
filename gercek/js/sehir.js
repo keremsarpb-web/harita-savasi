@@ -301,7 +301,8 @@ Cayenne|4.92|-52.31|1
 Stanley|-51.70|-57.85|1
 McMurdo İstasyonu|-77.85|166.67|1`.split('\n').map((s) => { const [ad, a, b, c] = s.split('|'); return { ad, lat: +a, lon: +b, b: +c }; });
 // Gezilecek yerler: ad|enlem|boylam|bakış yüksekliği(m)|bakış yönü|yapıt modeli
-export const GEZI = `Ayasofya ve Boğaz|41.0086|28.9802|350|20|cami
+export const GEZI = `Fiyort Vadisi|47.2|-33.5|2000|0|fiyort
+Ayasofya ve Boğaz|41.0086|28.9802|350|20|cami
 Kapadokya|38.643|34.829|1700|60|
 Pamukkale|37.924|29.119|900|40|
 Ağrı Dağı|39.62|44.12|5600|70|

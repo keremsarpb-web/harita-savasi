@@ -1,5 +1,6 @@
 // Gökyüzü NYC – parçacıklar, bulutlar, ses
 import * as THREE from 'three';
+import { HAVA } from './gorsel.js';
 
 function puffTexture(kind) {
   const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
@@ -20,7 +21,7 @@ function puffTexture(kind) {
 
 const VERT = `
 attribute vec3 iPos; attribute float iSize; attribute vec4 iCol; attribute float iRot;
-varying vec2 vUv; varying vec4 vCol; varying float vDist;
+varying vec2 vUv; varying vec4 vCol; varying float vDist; varying vec3 vHv;
 #include <common>
 #include <logdepthbuf_pars_vertex>
 void main() {
@@ -28,29 +29,28 @@ void main() {
   vec4 mv = modelViewMatrix * vec4(iPos, 1.0);
   float c = cos(iRot), s = sin(iRot);
   mv.xy += vec2(c * position.x - s * position.y, s * position.x + c * position.y) * iSize;
-  vDist = -mv.z; vCol.a *= smoothstep(iSize * 0.4 + 0.5, iSize * 1.5 + 1.5, vDist);
+  vDist = -mv.z; vHv = mv.xyz * mat3(viewMatrix); vCol.a *= smoothstep(iSize * 0.4 + 0.5, iSize * 1.5 + 1.5, vDist);
   gl_Position = projectionMatrix * mv;
   #include <logdepthbuf_vertex>
 }`;
-const FRAG = `
-uniform sampler2D map; uniform vec3 fogCol; uniform float fogD; uniform float additive;
-varying vec2 vUv; varying vec4 vCol; varying float vDist;
+const fragYap = () => `
+uniform sampler2D map, uDer; uniform vec4 uEk; uniform float additive;
+varying vec2 vUv; varying vec4 vCol; varying float vDist; varying vec3 vHv; ${HAVA}
 #include <common>
 #include <logdepthbuf_pars_fragment>
 void main() {
   #include <logdepthbuf_fragment>
-  vec4 t = texture2D(map, vUv);
-  float f = 1.0 - exp(-fogD * fogD * vDist * vDist);
-  vec3 col = vCol.rgb * t.rgb;
-  float a = vCol.a * t.a;
-  if (additive > 0.5) { a *= (1.0 - f); } else { col = mix(col, fogCol, f); }
+  vec4 t = texture2D(map, vUv); float a = vCol.a * t.a;
+  if (uEk.z > .5) { float q = texture2D(uDer, gl_FragCoord.xy / uEk.xy).r; if (q < .99999) a *= clamp((exp2(q * 20.857570) - 1. - vDist) / (.6 + vDist * .006), 0., 1.); } // yere değen duman yumuşak biter
+  float d = length(vHv); vec3 v = vHv / max(d, .001), T = havaT(cameraPosition.y, v.y, d), col = vCol.rgb * t.rgb;
+  if (additive > 0.5) { a *= T.g; col *= mix(1., 3.2, uEk.z); } else { col *= clamp((gokRenk(vec3(0., 1., 0.)) * 1.6 + uAtE * max(uAtG.y, .06) * .17) * 1.0, 0., 1.6); col = havaKat(col, cameraPosition.y, v, d); }
   if (a < 0.003) discard;
   gl_FragColor = vec4(col, a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
 
-export const fogUniforms = { fogCol: { value: new THREE.Color() }, fogD: { value: 0.00004 } };
+export const fogUniforms = { fogCol: { value: new THREE.Color() }, fogD: { value: 0.00004 }, uDer: { value: null }, uEk: { value: new THREE.Vector4(1, 1, 0, 0) }, uSahne: { value: null }, uAyna: { value: null }, uAynaM: { value: new THREE.Matrix4() } }; // uEk: çizim boyu, derinlik okunsun mu, ayna gücü
 
 // Tek çizim çağrısıyla binlerce billboard
 export class Billboards {
@@ -65,11 +65,11 @@ export class Billboards {
     g.setAttribute('iPos', this.pos); g.setAttribute('iSize', this.size); g.setAttribute('iCol', this.col); g.setAttribute('iRot', this.rot);
     g.instanceCount = 0;
     this.mat = new THREE.ShaderMaterial({
-      vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false,
+      vertexShader: VERT, fragmentShader: fragYap(), transparent: true, depthWrite: false,
       blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
       uniforms: { map: { value: puffTexture(additive ? 'fire' : 'smoke') }, additive: { value: additive ? 1 : 0 }, ...fogUniforms },
     });
-    this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.geo = g;
+    this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.layers.set(1); this.geo = g;
   }
   set(i, x, y, z, s, r, gg, b, a, rot = 0) {
     this.pos.setXYZ(i, x, y, z); this.size.setX(i, s); this.col.setXYZW(i, r, gg, b, a); this.rot.setX(i, rot);

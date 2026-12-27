@@ -52,8 +52,16 @@ diffuseColor.rgb *= lvColor();
   };
   if (yeni) { m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, u); // Blender modelleri: panel çizgisi ve gölge modelin içinde, burada desen ve hafif kir
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 lvP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nlvP = position;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL).replace('#include <color_fragment>', `diffuseColor.rgb *= lvColor(); diffuseColor.rgb *= vColor.rgb;
-{ float kir = lvN(lvP * vec3(2.6, 2.6, 0.55)) * 0.6 + lvN(lvP * vec3(7.0, 7.0, 1.6) + 3.0) * 0.4; diffuseColor.rgb *= 0.9 + 0.17 * kir; }`); }; m.customProgramCacheKey = () => 'livery-yeni'; return; }
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float lvLen; float lvPas = 0., lvMet = 0., lvOyuk = 0.;\n' + GLSL).replace('#include <color_fragment>', `diffuseColor.rgb *= lvColor(); diffuseColor.rgb *= vColor.rgb;
+{ float kir = lvN(lvP * vec3(2.6, 2.6, 0.55)) * 0.6 + lvN(lvP * vec3(7.0, 7.0, 1.6) + 3.0) * 0.4; diffuseColor.rgb *= 0.9 + 0.17 * kir;
+  // perçin sıraları, kapak çizgileri, kenarlarda aşınmış metal, motor çıkışında is
+  vec2 g = abs(vNormal.y) > -2. ? vec2(lvP.z / 1.15, (abs(lvP.x) + lvP.y * .8) / .92) : vec2(0.); vec2 fw = fwidth(g), f = abs(fract(g) - .5); float yk = clamp(1. - max(fw.x, fw.y) * 9., 0., 1.); vec2 ci = smoothstep(vec2(.5) - fw * 1.1 - .006, vec2(.5) - .003, f);
+  vec2 pr = vec2(fract(lvP.z / .115) - .5, 0.); float sr = abs(f.y - .455) * .92; float pe = (1. - smoothstep(.012, .02, length(vec2(pr.x * .115, sr)))) * yk; vec2 pr2 = vec2(abs(f.x - .46) * 1.15, (fract((abs(lvP.x) + lvP.y * .8) / .115) - .5) * .115); pe = max(pe, (1. - smoothstep(.012, .02, length(pr2))) * yk);
+  lvOyuk = max(max(ci.x, ci.y) * .8 * yk, pe * .5); diffuseColor.rgb *= 1. - max(ci.x, ci.y) * .24 * yk; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.25, pe * .6);
+  float eg = length(fwidth(vNormal)) / max(length(fwidth(lvP)), 1e-4), as = smoothstep(9., 26., eg) * smoothstep(.42, .66, lvN(lvP * 5.) * .6 + lvN(lvP * 17.) * .4) * clamp(1.4 - length(fwidth(lvP)) * 9., 0., 1.); lvMet = as; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.62, .63, .64), as * .8);
+  float is = smoothstep(.2, .47, lvP.z / lvLen) * exp(-pow(abs(lvP.x) / (lvLen * .075), 4.)) * (.35 + .65 * lvN(vec3(lvP.x * 5., lvP.y * 5., lvP.z * .7))); diffuseColor.rgb *= 1. - is * .62; lvPas = (kir - .5) * .3 + is * .3; }`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(mix(roughness + lvPas, .24, lvMet), .08, 1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mix(metalness, .92, lvMet);')
+      .replace('#include <normal_fragment_maps>', '{ vec3 sX = dFdx(-vViewPosition), sY = dFdy(-vViewPosition), r1 = cross(sY, normal), r2 = cross(normal, sX); float dt = dot(sX, r1); vec3 gr = sign(dt) * (dFdx(-lvOyuk) * r1 + dFdy(-lvOyuk) * r2) * .006; normal = normalize(abs(dt) * normal - gr); }'); }; m.customProgramCacheKey = () => 'livery-yeni'; return; }
   m.customProgramCacheKey = () => 'livery2';
 }
 
@@ -64,9 +72,9 @@ export function applyLivery(root, lv, T) {
   if (!lv || lv[0] === 'orig') {
     if (root.userData.procedural) lv = ['iki', '#8d969e', '#b5bcc2', '#6f767c']; else { restore(); root.userData.lvU = null; return; }
   }
-  const u = root.userData.lvU || (root.userData.lvU = { lvC1: { value: new THREE.Color() }, lvC2: { value: new THREE.Color() }, lvC3: { value: new THREE.Color() }, lvPat: { value: 0 }, lvScale: { value: 1 }, lvInv: { value: new THREE.Matrix4() } });
+  const u = root.userData.lvU || (root.userData.lvU = { lvC1: { value: new THREE.Color() }, lvC2: { value: new THREE.Color() }, lvC3: { value: new THREE.Color() }, lvPat: { value: 0 }, lvScale: { value: 1 }, lvLen: { value: 15 }, lvInv: { value: new THREE.Matrix4() } });
   u.lvC1.value.set(lv[1]); u.lvC2.value.set(lv[2] || lv[1]); u.lvC3.value.set(lv[3] || lv[2] || lv[1]);
-  u.lvPat.value = PAT_ID[lv[0]] ?? 0; u.lvScale.value = 14 / Math.max(6, T.len);
+  u.lvLen.value = T.len || 15; u.lvPat.value = PAT_ID[lv[0]] ?? 0; u.lvScale.value = 14 / Math.max(6, T.len);
   root.traverse((o) => {
     if (!o.isMesh) return;
     const orig = o.userData.lvOrig || o.material;

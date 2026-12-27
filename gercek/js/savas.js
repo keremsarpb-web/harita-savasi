@@ -8,7 +8,7 @@ export const acF = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 let NO = 1;
 export function savasKur(scene, D, ses, kalite, olay) {
   const S = { ent: [], fuze: [], mermi: [], yangin: [], fisekler: [], ben: null, sarsinti: 0, uyari: 0, t: 0, sonF: 9, par: new Particles(scene) }, par = S.par;
-  const mGeo = new THREE.BoxGeometry(1, 1, 1), mCiz = new THREE.InstancedMesh(mGeo, new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }), 900); mCiz.frustumCulled = false; mCiz.count = 0; scene.add(mCiz);
+  const mGeo = new THREE.BoxGeometry(1, 1, 1), mCiz = new THREE.InstancedMesh(mGeo, new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending }), 900); mCiz.frustumCulled = false; mCiz.count = 0; scene.add(mCiz);
   const parlak = new THREE.PointLight(0xffb060, 0, 1500, 1.2); scene.add(parlak);
   // ---- araç ekle
   function ekle(id, x, y, z, h, o = {}) { const T = ARAC[id]; if (!T) return null; const mesh = o.mesh || modelAl(id), e = { no: NO++, id, T, tur: T.tur, ad: T.name, pos: new THREE.Vector3(x, y, z), vel: V(), q: new THREE.Quaternion().setFromAxisAngle(YU, -h), h, hp: T.hp, hpM: T.hp, mesh, par: parcalar(mesh), silah: silahlar(T), ulke: '', bek: rnd(6, 16), bekT: rnd(1, 4), t: rnd(0, 99), nis: h, nisP: 0, ...o }; e.kule = e.par.filter((p) => p.name === 'kule').map((g) => ({ g, y0: g.rotation.y, n: g.children.find((c) => c.name === 'namlu') })); if (T.tur === 'ucak' && !o.yerde) e.vel.set(Math.sin(h), 0, -Math.cos(h)).multiplyScalar(o.hiz || 200); e.dir = _a.set(Math.sin(h), 0, -Math.cos(h)).clone(); scene.add(mesh); mesh.position.copy(e.pos); mesh.quaternion.copy(e.q); S.ent.push(e); return e; }
