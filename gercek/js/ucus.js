@@ -20,7 +20,7 @@ export class Flight {
     const h = headingDeg * D2R;
     this.pos.set(x, y, z); this.q.setFromEuler(_e.set(0, -h, 0));
     this.vel.set(Math.sin(h), 0, -Math.cos(h)).multiplyScalar(speed);
-    this.w.set(0, 0, 0); this.onGround = ground; this.crashed = null; this.age = 0; this.touchdown = null; this.hp = this.T.hp; this.overG = 0;
+    this.w.set(0, 0, 0); this.onGround = ground; this.crashed = null; this.govdede = false; this.sert = 0; this.engineOn = true; this.age = 0; this.touchdown = null; this.hp = this.T.hp; this.overG = 0;
     this.throttle = ground ? 0 : (this.T.kind === 'heli' ? 0.5 : 0.75); this.gear = ground || this.T.fixedGear || false; this.flaps = ground && (this.T.flapCL || 0) >= 0.6 && this.T.mass > 5000 ? 0.5 : 0; this.stalled = false;
     this.axes();
   }
@@ -144,12 +144,14 @@ export class Flight {
     const pitchD = this.pitch / D2R, rollD = this.roll / D2R, vs = this.vel.y;
     const sinkLim = this.onGround ? 99 : T.maxSink * 1.7;
     if (g.water) return this.crash(this.speed > 25 ? 'Suya çakıldın' : 'Suya indin ve battın');
-    if (!this.gear && T.kind !== 'heli') { if (this.speed > 15 || vs < -2) return this.crash('Gövde üstüne indin (iniş takımı kapalıydı)'); }
-    if (vs < -sinkLim) return this.crash(`Çok sert indin (${Math.round(-vs * 196.85)} ft/dk)`);
+    if (!this.gear && T.kind !== 'heli' && !this.govdede) { if (vs < -5.5 || Math.abs(rollD) > 12 || pitchD < -4) return this.crash('Gövde üstüne sert indin (iniş takımı kapalıydı)'); this.govdede = true; this.engineOn = false; this.sert = 0.35 + Math.max(0, -vs) * 0.05; }
+    if (vs < -sinkLim && vs > -sinkLim * 1.45 && this.gear && !T.fixedGear && T.kind !== 'heli' && Math.abs(rollD) < 9 && pitchD > -4) { this.gear = false; this.govdede = true; this.engineOn = false; this.sert = 0.5; this.vel.y *= -0.12; this.takimKirik = true; } // iniş takımı kırıldı: gövde üstünde kay
+    else if (vs < -sinkLim) return this.crash(`Çok sert indin (${Math.round(-vs * 196.85)} ft/dk)`);
     if (Math.abs(rollD) > (T.kind === 'heli' ? 25 : 14)) return this.crash('Kanat yere sürttü');
     if (pitchD < -6) return this.crash('Burun yere çarptı');
     if (T.kind !== 'heli' && pitchD > T.tail + 2 && this.speed > 10) return this.crash('Kuyruk yere çarptı');
     if (T.kind === 'heli' && pitchD > 28) return this.crash('Kuyruk rotoru yere çarptı');
+    if (!this.onGround && this.age > 1.5 && vs < -T.maxSink * 1.25) this.sert = Math.max(this.sert, 0.06 + 0.5 * (-vs / T.maxSink - 1.25));
     if (!this.onGround && this.age > 1.5) this.touchdown = { vs, t: performance.now() };
     this.onGround = true;
     this.pos.y = g.y + contactH * Math.max(this.up.y, 0.3);
@@ -160,9 +162,9 @@ export class Flight {
     let vf = this.vel.dot(fh), vsd = this.vel.dot(side);
     if (T.kind === 'heli') { vf *= Math.exp(-2.5 * dt); vsd *= Math.exp(-2.5 * dt); }
     else {
-      const dec = (0.02 + (this.brake ? (T.kind === 'jet' && T.mass > 30000 ? 0.32 : 0.45) : 0)) * G0 * dt;
+      const dec = this.govdede ? 0.42 * G0 * dt : (0.02 + (this.brake ? (T.kind === 'jet' && T.mass > 30000 ? 0.32 : 0.45) : 0)) * G0 * dt;
       vf = Math.abs(vf) <= dec ? 0 : vf - Math.sign(vf) * dec;
-      vsd *= Math.exp(-9 * dt);
+      vsd *= Math.exp(-(this.govdede ? 0.8 : 9) * dt); if (this.govdede) this.w.y += (Math.random() - 0.5) * 0.9 * dt * Math.min(1, Math.abs(vf) / 40);
     }
     const vy = this.vel.y; this.vel.copy(fh).multiplyScalar(vf).addScaledVector(side, vsd); this.vel.y = vy;
     // tutum: yatışı sıfırla, burnu aşağı tut (burun tekeri), tekerle dönüş
@@ -198,7 +200,7 @@ export class Flight {
     }
   }
 
-  crash(reason) { if (!this.crashed) { this.crashed = reason; this.vel.multiplyScalar(0.2); } }
+  crash(reason) { if (!this.crashed) { this.crashed = reason; this.bina = /[Bb]ina/.test(reason); } }
 }
 
 export const vStall = (T, flaps = 0) => Math.sqrt(2 * T.mass * G0 / (1.225 * (T.S || 1) * (T.CL0 + T.CLa * T.stall * D2R + flaps * (T.flapCL || 0))));
