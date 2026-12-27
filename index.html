@@ -317,7 +317,7 @@ function hash(n,p){let o='';for(const k of[1,2]){let a=0xdeadbeef^k,b=0x41c6ce57
 try{for(const k of['hs-dunya','hs-giris','hs-dunya-2','hs-giris-2'])localStorage.removeItem(k)}catch{}
 const MEM={};// tarayıcı kaydetmeye izin vermezse bellekte tut
 const store=(k,v)=>{if(v===null)delete MEM[k];else if(v!==undefined)MEM[k]=JSON.stringify(v);try{v===undefined?0:v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return JSON.parse(localStorage.getItem(k))}catch{return MEM[k]?JSON.parse(MEM[k]):null}};
-function pack(S,max=1e9){const v={ep:S.ep,q:S.q,b:S.b,v:S.v,fx:S.fx,bz:S.bz?1:0,az:S.az?1:0,C:S.C||[],ak:S.ak?1:0,u:S.turn,w:S.win,i:S.i,T:TI.map(t=>[NI.indexOf(S.T[t][0]),S.T[t][1],S.T[t][2]]),N:NI.map(n=>{const N=S.N[n];return[N.g,N.h,N.r,N.c,N.p,N.u||[],N.e||0]}),R:S.R,A:Object.keys(S.A),O:S.O,M:S.M,L:S.L.slice(),h:S.hit||[],l:dead?Math.max(0,Math.round((dead-Date.now())/1000)):-1};
+function pack(S,max=1e9){const v={sv:1,ep:S.ep,q:S.q,b:S.b,v:S.v,fx:S.fx,bz:S.bz?1:0,az:S.az?1:0,C:S.C||[],ak:S.ak?1:0,u:S.turn,w:S.win,i:S.i,T:TI.map(t=>[NI.indexOf(S.T[t][0]),S.T[t][1],S.T[t][2]]),N:NI.map(n=>{const N=S.N[n];return[N.g,N.h,N.r,N.c,N.p,N.u||[],N.e||0]}),R:S.R,A:Object.keys(S.A),O:S.O,M:S.M,L:S.L.slice(),h:S.hit||[],l:dead?Math.max(0,Math.round((dead-Date.now())/1000)):-1};
   const z=()=>new TextEncoder().encode(JSON.stringify(v)).length;while(z()>max&&v.L.length)v.L.pop();if(z()>max)v.C=[];return v}
 // ALPİNO'dan önceki kayıtlarda onun satırı yok: varsa bu cihazın bildiği hâli, yoksa ilk hâli kullanılır
 const YENI={T:[NI.indexOf('alpino'),D.alpino[2],0],N:[inc('alpino'),0,0,0,'',[],0]};
@@ -340,8 +340,11 @@ function unpack(p){p=tamamla(p);const I=v=>{if(!Number.isInteger(v)||v<0)throw 0
 const cizOku=c=>Array.isArray(c)&&c.length>6&&c.length<202&&c.length%2&&c.every(v=>Number.isInteger(v)&&v>=0&&v<=6400)&&c[0]<TI.length?c:null;
 const newer=(a,b)=>a.ep!=b.ep?a.ep>b.ep:a.b!=b.b?a.b<b.b:a.q>b.q;
 function sakla(p,S){try{if(newer(unpack(store('hs-dunya-3')),S))return}catch{}store('hs-dunya-3',p)}
+// YENIH: dünyayı yürüten sayfa yeni sürüm mü. AKB: KEROVANYA'nın bekleyen asker alma isteği (1 kapalı, 0 açık, null yok)
+let YENIH=1,AKB=null;
+function akBak(){if(AKB==null||!YENIH||ME!='kerov'||!V)return;const z=AKB;AKB=null;setTimeout(()=>{if(ME!='kerov')return;if(!YENIH){AKB=z;return}if((V.ak?1:0)!=z)play({k:'ak'})},300)}
 function got(p){let S;try{S=unpack(p)}catch{return false}
-  const old=V;V=S;if(!H)dead=p.l<0?0:Date.now()+p.l*1000;sakla(p,S);sekil(S.C);render(old);return true}
+  const old=V;if(ME=='kerov'&&AKB==null&&YENIH&&!H&&!p.sv&&V?.ak)AKB=1;YENIH=H||p.sv?1:0;V=S;akBak();if(!H)dead=p.l<0?0:Date.now()+p.l*1000;sakla(p,S);sekil(S.C);render(old);return true}
 
 /* dünyayı yürüten cihaz */
 function adminSet(S,c){
@@ -390,7 +393,7 @@ function reply(m){if(!m||typeof m!='object')return;if(m.g3)return g3net(m.g3);
   if(m.ad!==undefined){ADM=!!m.ad;if(!ADM)ACODE='';else toast('Yönetici girişi açık. Düzenlemek için haritada bir ülkeye dokun.');render(null);sheet();if(!$('side').hidden)side()}
   if(m.e){toast(String(m.e));G3?.contentWindow.postMessage({hs3d:1,soz:String(m.e)},'*')}if(m.no)say(String(m.no),1);
   if(m.out){ME='';want=store('hs-giris-3',null);sel='';render(null);sheet();$('home').hidden=false}
-  if(has(D,m.ok)){const first=ME!=m.ok;ME=m.ok;want=store('hs-giris-3',{n:ME,p:String(m.p)});if(m.t)toast(m.t);devIste();if(first){say('');$('home').hidden=true;$('sifre').value='';render(null);const t=V&&own(V,ME)[0];if(t){const[w,h]=size();centre(t,Math.max(w/W,h*.78/HH))}else toast('Ülken haritadan silinmiş. Yeni oyunu bekle ya da başka ülkeye gir.')}}}
+  if(has(D,m.ok)){const first=ME!=m.ok;ME=m.ok;want=store('hs-giris-3',{n:ME,p:String(m.p)});if(m.t)toast(m.t);devIste();akBak();if(first){say('');$('home').hidden=true;$('sifre').value='';render(null);const t=V&&own(V,ME)[0];if(t){const[w,h]=size();centre(t,Math.max(w/W,h*.78/HH))}else toast('Ülken haritadan silinmiş. Yeni oyunu bekle ya da başka ülkeye gir.')}}}
 function act(m){if(H)H.msg('me',m,reply);else if(NET?.send)NET.send(m);else toast('Bağlantı bekleniyor…')}
 const play=c=>act({c});
 function admin(k){if(inClaude()&&!H)return toast('Yönetici girişi yalnızca normal tarayıcıda çalışır.');ACODE=k.trim().toUpperCase();act({ak:ACODE});setTimeout(()=>{if(ACODE&&!ADM)toast(SUNUCU?'Sunucudan yanıt gelmedi. Yeniden dene.':'Yanıt gelmedi. Dünyayı yürüten oyuncunun da yeni sürümü açması gerekiyor.')},5000)}
@@ -435,13 +438,13 @@ async function viaPeer(live){
   const beat=setInterval(()=>{for(const[k,c]of cs){snd(c,{b:1});if(Date.now()-c.last>20000)bye(k)}},3000);
   const bye=k=>{const c=cs.get(k);if(!c)return;cs.delete(k);H?.leave(k);try{c.close()}catch{}};
   const me={cast(v){for(const c of cs.values())snd(c,{s:v})},to(k,m){snd(cs.get(k),m)},close(){end=1;clearInterval(beat);q.destroy()},
-    devret(k){const s=pack(V);H=null;BEKLE=Date.now()+12000;for(const[j,c]of cs)snd(c,{s,dv:j==k?1:2});setTimeout(()=>{if(NET===me)connect()},400)}};
+    ilk:()=>cs.keys().next().value,devret(k){const s=pack(V);H=null;BEKLE=Date.now()+12000;for(const[j,c]of cs)snd(c,{s,dv:j==k?1:2});setTimeout(()=>{if(NET===me)connect()},400)}};
   const fail=()=>{if(!end&&NET===me)connect()};q.on('disconnected',fail);q.on('error',e=>{if(!['peer-unavailable','webrtc'].includes(e.type))fail()});
   q.on('connection',c=>{c.last=Date.now();c.on('open',()=>{cs.set(c.peer,c);if(V)snd(c,{s:pack(V)})});c.on('data',m=>{c.last=Date.now();if(m&&typeof m=='object'&&!m.b)H?.msg(c.peer,m,o=>snd(c,o))});c.on('close',()=>bye(c.peer));c.on('error',()=>bye(c.peer))});
   NET=me;lead(me)}
 // dünyayı hep KEROVANYA'nın oyuncusu yürütür: girince yürüten cihazdan ister, o da son durumu verip çekilir. KEROVANYA yokken başka bir oyuncu yürütür.
-let DEVRAL=0,BEKLE=0,devSon=0,devT=0;
-function devIste(){clearTimeout(devT);if(ME!='kerov'||H||!NET?.send||document.hidden)return;const k=devSon+20000-Date.now();if(k>0){devT=setTimeout(devIste,k);return}devSon=Date.now();NET.send({dv:1})}
+let ESKI=0,DEVRAL=0,BEKLE=0,devSon=0,devT=0;
+function devIste(){clearTimeout(devT);if(ESKI||ME!='kerov'||H||!NET?.send||document.hidden)return;const k=devSon+20000-Date.now();if(k>0){devT=setTimeout(devIste,k);return}devSon=Date.now();NET.send({dv:1})}
 function devir(k){if(k==1){DEVRAL=Date.now()+10000;connect()}else BEKLE=Date.now()+12000}
 function alone(s){const me={cast(){},to(){},close(){}};NET=me;lead(me);setTimeout(()=>net(s))}
 let ROOM=null;
@@ -610,7 +613,7 @@ function render(old){
   if(V.win&&!old?.win)toast(D[V.win][0]+' oyunu kazandı!')}
 const sig=S=>sel?JSON.stringify([S.v,ME&&esit(S,ME),S.T[sel],ME&&S.N[ME].g,ME&&S.R[pk(ME,S.T[sel][0])],S.N[S.T[sel][0]].h,S.N[S.T[sel][0]].e,S.M.length,S.O,S.A,S.ak]):'';
 function topbar(){const S=V,t=$('top');t.hidden=false;const n=ME&&S.N[ME],on=NI.filter(z=>S.N[z].h).length;
-  t.innerHTML=`<b class="n">${ME?esc(D[ME][0]):'Harita Savaşı'}</b>${n?`<span class="st">Para <b>${n.g}</b> (+${income(S,ME)})</span><span class="st">Ordu <b>${fm(army(S,ME))}</b>${yol(S)?` (${fm(yol(S))} yolda)`:''}</span><span class="st">Toprak <b>${own(S,ME).length}/${WIN}</b></span>`:''}<span class="st">Tur <b>${S.turn}</b>${dead?' · <b id="tm"></b>':''}${S.v?` · <b>${HIZ[S.v][1]}</b>`:''}</span><span class="st"><b>${on}</b> çevrimiçi</span><span class="r">${inClaude()?'':'<button id="g3b">Gerçekçi 3D</button>'}${ME=='kerov'&&!S.win&&alive(S,ME)?`<button id="akt" aria-pressed="${!S.ak}" title="Shift+${esc(KIS.ak)}">Asker alma: ${S.ak?'kapalı':'açık'}</button>`:''}<button id="reh">Rehber</button><button id="dur">Durum${S.O.some(o=>o.t==ME)?' •':''}</button>${!ME?'<button class="go" id="gi">Giriş yap</button>':S.win?'<button class="go" id="ng">Yeni oyun</button>':alive(S,ME)?`<button class="go" id="end">${n.r?'Bekleniyor…':'Turu bitir'}</button>`:''}</span>`;
+  t.innerHTML=`<b class="n">${ME?esc(D[ME][0]):'Harita Savaşı'}</b>${n?`<span class="st">Para <b>${n.g}</b> (+${income(S,ME)})</span><span class="st">Ordu <b>${fm(army(S,ME))}</b>${yol(S)?` (${fm(yol(S))} yolda)`:''}</span><span class="st">Toprak <b>${own(S,ME).length}/${WIN}</b></span>`:''}<span class="st">Tur <b>${S.turn}</b>${dead?' · <b id="tm"></b>':''}${S.v?` · <b>${HIZ[S.v][1]}</b>`:''}</span><span class="st"><b>${on}</b> çevrimiçi</span><span class="r">${inClaude()?'':'<button id="g3b">Gerçekçi 3D</button>'}${ME=='kerov'&&!S.win&&alive(S,ME)?`<button id="akt" aria-pressed="${!S.ak}" title="Shift+${esc(KIS.ak)}">Asker alma: ${S.ak?'kapalı':'açık'}${AKB==null?'':AKB?' (kapanacak)':' (açılacak)'}</button>`:''}<button id="reh">Rehber</button><button id="dur">Durum${S.O.some(o=>o.t==ME)?' •':''}</button>${!ME?'<button class="go" id="gi">Giriş yap</button>':S.win?'<button class="go" id="ng">Yeni oyun</button>':alive(S,ME)?`<button class="go" id="end">${n.r?'Bekleniyor…':'Turu bitir'}</button>`:''}</span>`;
   const o=(i,f)=>{if($(i))$(i).onclick=f};
   o('end',()=>play({k:'y'}));o('akt',askerTusu);o('dur',()=>{$('side').hidden=false;side()});o('reh',()=>info(sel||ME&&own(S,ME)[0]||'shadow'));o('g3b',g3ac);o('gi',()=>login());o('ng',()=>act({ng:1}))}
 new ResizeObserver(()=>{const h=$('top').offsetHeight+10;$('zoom').style.top=$('toast').style.top=h+'px'}).observe($('top'));
@@ -680,7 +683,9 @@ function info(t,k){iT=t;if(k)iK=k;const s=$('info'),B=BIL[t],ad={b:'Başarılar'
   $('ix').onclick=()=>s.hidden=true;$('is').onchange=e=>info(e.target.value);s.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>info(iT,b.dataset.i))}
 addEventListener('keydown',e=>{if(e.key=='Escape')$('info').hidden=true});
 // yalnızca KEROVANYA: parayla asker almayı bütün ülkeler için açar, kapatır
-function askerTusu(){if(ME!='kerov')return;const a=V?.ak;play({k:'ak'});setTimeout(()=>{if(ME=='kerov'&&V?.ak==a)toast('Değişmedi. Dünyayı yürüten oyuncu sayfasını yenilemeli.')},4000)}
+function askerTusu(){if(ME!='kerov')return;const a=V?.ak;
+  if(!YENIH){AKB=AKB==null?(a?0:1):null;topbar();return toast(AKB==null?'İstek geri alındı.':'Dünyayı şu an sayfası eski kalmış bir oyuncu yürütüyor. İsteğin saklandı, o oyuncu sayfasını yenileyince ya da çıkınca kendiliğinden uygulanır.')}
+  play({k:'ak'});setTimeout(()=>{if(ME=='kerov'&&V?.ak==a)toast('Değişmedi. Dünyayı yürüten oyuncu sayfasını yenilemeli.')},4000)}
 function paraTusu(){if(!ME)return toast('Önce ülkene gir.');const g=V?.N[ME].g||0;play({k:'para'});setTimeout(()=>{if(ME&&(V?.N[ME].g||0)<g+5e5)toast('Para gelmedi. Dünyayı yürüten oyuncu sayfasını yenilemeli.')},4000)}
 // kısayollar: Shift + seçilen harf ya da rakam
 const KIS=Object.assign({para:'P',ak:'K'},store('hs-kisayol')||{});let KBEK='';const buyuk=k=>k.toLocaleUpperCase('tr');
@@ -716,6 +721,13 @@ $('gir').disabled=true;connect();
 // indirilen kopya (file:): 3D mod ve dünya yine internetten gelir. Yayındaki sürüm farklıysa yenisini indirme bağlantısı çıkar
 {const a=$('indir'),web='https://keremsarpb-web.github.io/harita-savasi/';
 if(location.protocol=='file:'){a.hidden=true;const ben=document.scripts[document.scripts.length-1].textContent;
-  fetch(web,{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{if(t&&!t.replace(/\r\n?/g,'\n').includes(ben)){a.href=web;a.removeAttribute('download');a.target='_blank';a.rel='noopener';a.textContent='Yeni sürüm çıktı. Açıp yeniden indir';a.hidden=false}}).catch(()=>{})}
-else if(inClaude())a.hidden=true}
+  fetch(web,{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{if(t&&!t.replace(/\r\n?/g,'\n').includes(ben)){a.href=web;a.removeAttribute('download');a.target='_blank';a.rel='noopener';a.textContent='Yeni sürüm çıktı. Açıp yeniden indir';a.hidden=false;ESKI=1;setInterval(()=>{const k=H&&NET?.ilk?.();if(k)NET.devret(k)},45000)}}).catch(()=>{})}
+else if(inClaude())a.hidden=true;
+// açık kalan sayfa yeni sürümü kendisi alır: eski sürüm dünyayı yürütüp yeni kuralları bozmasın
+else{const ben=document.scripts[document.scripts.length-1].textContent;let son=Date.now(),yeni='';
+  const bos=()=>!G3&&!KBEK&&!CZ&&!/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName||'');
+  const yenile=()=>{if(!yeni||!bos())return;try{if(sessionStorage.getItem('hs-surum')==yeni)return;sessionStorage.setItem('hs-surum',yeni)}catch{return}location.reload()};
+  const bak=async()=>{if(document.hidden)return;yenile();if(Date.now()-son<180000)return;son=Date.now();
+    try{const r=await fetch(location.pathname,{cache:'no-cache'}),t=r.ok?(await r.text()).replace(/\r\n?/g,'\n'):'';if(t.includes('<title>Harita Savaşı')&&!t.includes(ben)){yeni=hash('surum',t);if(bos())toast('Yeni sürüm çıktı, sayfa yenileniyor.');setTimeout(yenile,2500)}}catch{}};
+  setInterval(bak,20000);document.addEventListener('visibilitychange',bak)}}
 </script></body></html>
