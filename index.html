@@ -187,7 +187,7 @@ const satB=(S,n)=>1+FAB*sv(S,n,'fabrika')+TIC*ortak(S,n).length,satK=(S,n)=>paza
 // dükkânda satış çarpanı ve ortalama bir siparişin parası
 const satC=(S,n,k)=>MUA[mub(S.N[n].m)]*FIY[S.N[n].I[k]?.[1]??1][1]*(1+.15*(Math.max(1,sv(S,n,k))-1))*satK(S,n),satP=(S,n,k)=>Math.max(1,Math.round(Math.sqrt(IS[k].g)*1.5*satC(S,n,k)));
 // mutluluğun gideceği yer ve nedenleri
-function mutN(S,n){const L=[['Şehrin temel hâli',44]];let d=0,i=0,f=0;for(const k of ISK){const l=sv(S,n,k);if(!l)continue;const v=Math.round(IS[k].m*(1+(l-1)*.5));if(IS[k].g<0)d+=v;else i+=v;if(IS[k].gir)f+=FIY[S.N[n].I[k][1]][2]}
+function mutN(S,n){const L=[['Şehrin temel hâli',50]];let d=0,i=0,f=0;for(const k of ISK){const l=sv(S,n,k);if(!l)continue;const v=Math.round(IS[k].m*(1+(l-1)*.5));if(IS[k].g<0)d+=v;else i+=v;if(IS[k].gir)f+=FIY[S.N[n].I[k][1]][2]}
   if(d)L.push(['Park, okul, hastane, stadyum',d]);if(i)L.push(['İşletmeler ve iş imkânı',i]);if(f)L.push([f>0?'Ucuz fiyatlar':'Pahalı fiyatlar',f]);
   const w=NI.filter(z=>z!=n&&alive(S,z)&&rel(S,n,z)=='w').length;if(w)L.push([`Savaş (${w} ülkeyle)`,-Math.min(24,8*w)]);
   const b=NI.filter(z=>z!=n&&(rel(S,n,z)=='i'||S.A[pk(n,z)])).length;if(b)L.push(['Dost ülkeler ve ticaret',Math.min(9,3*b)]);
@@ -197,7 +197,7 @@ const kap=(S,n)=>KAP[sv(S,n,'kisla')],egT=(S,n)=>(S.N[n].E||[]).reduce((a,x)=>a+
 // eğitimi biten askerler orduya katılır
 function mezun(S,n,hep){const N=S.N[n];let top=0;N.E=(N.E||[]).filter(x=>{if(!hep&&--x[2]>0)return true;const t=S.T[x[0]]?.[0]==n?x[0]:own(S,n)[0];if(t){S.T[t][1]+=x[1];top+=x[1]}return false});return top}
 function gun(S,n){const N=S.N[n];const a=GAS[mub(N.m)],L=own(S,n);if(a&&L.length)S.T[L.includes(n)?n:L[0]][1]+=a;mezun(S,n);
-  const h=mutH(S,n);N.m+=Math.max(-4,Math.min(4,h-N.m))}
+  const h=mutH(S,n);N.m+=Math.max(-1,Math.min(4,h-N.m))}
 function newGame(){
   const S={C:[],ep:EP,q:0,b:Math.floor(Date.now()/1000),v:0,fx:6,bz:1,az:1,turn:1,T:{},N:{},R:{},A:{},O:[],M:[],L:[],i:1,win:''};
   for(const t of TI)S.T[t]=X[t]?[X[t][1],X[t][2],0]:[t,D[t][2],0];
@@ -254,7 +254,7 @@ function cmd(S,n,c){
   if(c.k=='sat'){// dükkânda elle satış. Kazanç zamanla sınırlı: büyük işletme saniyede daha çok kazanabilir
     if(!has(IS,c.i)||!IS[c.i].gir||!sv(S,n,c.i)||!Number.isInteger(c.p)||c.p<0||![-1,0,1].includes(c.y))return'';
     const z=Date.now(),b=me.kb||[z,40,z];const hz=.35*Math.sqrt(IS[c.i].g)*(1+.15*(sv(S,n,c.i)-1))*satK(S,n);b[1]=Math.min(80*hz,b[1]+(z-b[0])/1000*hz);b[0]=z;me.kb=b;const p=Math.min(c.p,Math.floor(b[1]));b[1]-=p;me.g+=p;
-    if(c.y&&z-b[2]>4000){b[2]=z;me.m=Math.max(0,Math.min(100,me.m+c.y))}return''}
+    if(c.y&&z-b[2]>(c.y<0?20000:4000)){b[2]=z;me.m=Math.max(0,Math.min(100,me.m+c.y))}return''}
   if(c.k=='tal'){// kışlada elle yaptırılan talim: 2 bin asker ve bekleyen eğitim hemen biter
     if(!sv(S,n,'kisla'))return'Önce kışla yaptır.';const z=Date.now();if(me.tl&&z-me.tl<12000)return'';me.tl=z;const L=own(S,n),q=mezun(S,n,1);S.T[L.includes(n)?n:L[0]][1]+=2;log(S,`${D[n][0]} talimi tamamladı: ${fm(2+q)} asker orduya katıldı.`);return''}
   if(c.k=='r'){if(S.ak)return'Asker alma şu an kapalı. KEROVANYA açabilir.';if(!has(S.T,c.t)||S.T[c.t][0]!=n||!num(c.n))return'Burada asker alamazsın.';if(me.g<c.n)return'Paran yetmiyor.';if(egT(S,n)+c.n>kap(S,n))return`Kışlada ${fm(Math.max(0,kap(S,n)-egT(S,n)))} kişilik yer var. Kışlayı büyüt.`;me.g-=c.n;const j=me.E.find(x=>x[0]==c.t&&x[2]==2);if(j)j[1]+=c.n;else me.E.push([c.t,c.n,2]);return''}
@@ -713,7 +713,7 @@ ${l&&q.gir?`<div class="tb" role="group" aria-label="${q.a} fiyatları">${FIY.ma
   s.innerHTML=`<div class="up"><div class="hd"><h2>Şehrim</h2><button class="x" id="shx" aria-label="Kapat">×</button></div>
 <div><div class="hd"><span style="font-size:34px;line-height:1" aria-hidden="true">${MUY[b]}</span><b style="flex:1;font-size:19px">${MUN[b]} · ${N.m}/100</b><span class="soft">${h>N.m?'yükseliyor':h<N.m?'düşüyor':'sabit'}${h!=N.m?`, hedef ${h}`:''}</span></div><div class="mt"><i style="left:${N.m}%"></i></div></div>
 <div class="big"><div><b>${g}</b>para</div><div><b>×${MUA[b].toLocaleString('tr')}</b>satış kazancı</div><div><b>${GAS[b]?'+'+fm(GAS[b]):'0'}</b>günlük asker</div></div></div>
-<div class="ls"><details${sehir.a?' open':''}><summary style="min-height:36px;cursor:pointer;font-weight:600">Mutluluk ve kazanç nasıl değişir?</summary><div style="display:grid;gap:4px;padding:4px 0 14px">${mutN(S,ME).map(([a,v])=>`<div class="nd"><span>${a}</span><b class="${v<0?'w':'a'}">${v>0?'+':''}${v}</b></div>`).join('')}<p class="soft">Gün geçince para gelmez. Para, dükkânın içine girip müşteriye satış yapınca gelir. Dükkânda iyi servis de mutluluğu artırır. Mutlu şehirde satışlar %20, çok mutlu şehirde %50 fazla kazandırır; kötüde %40, çok kötüde %75 az. Günlük asker: normal 2 bin, mutlu 5 bin, çok mutlu 10 bin, kötüyse 0.</p>${ek?`<div class="nd"><span>Fabrika ve ticaretten satışlara</span><b class="a">+%${ek}</b></div>`:''}</div></details>
+<div class="ls"><details${sehir.a?' open':''}><summary style="min-height:36px;cursor:pointer;font-weight:600">Mutluluk ve kazanç nasıl değişir?</summary><div style="display:grid;gap:4px;padding:4px 0 14px">${mutN(S,ME).map(([a,v])=>`<div class="nd"><span>${a}</span><b class="${v<0?'w':'a'}">${v>0?'+':''}${v}</b></div>`).join('')}<p class="soft">Gün geçince para gelmez. Para, dükkânın içine girip müşteriye satış yapınca gelir. Dükkânda iyi servis de mutluluğu artırır. Mutluluk günde en çok 1 düşer, 4'e kadar yükselir. Mutlu şehirde satışlar %20, çok mutlu şehirde %50 fazla kazandırır; kötüde %40, çok kötüde %75 az. Günlük asker: normal 2 bin, mutlu 5 bin, çok mutlu 10 bin, kötüyse 0.</p>${ek?`<div class="nd"><span>Fabrika ve ticaretten satışlara</span><b class="a">+%${ek}</b></div>`:''}</div></details>
 <h2 style="font-size:22px;padding:6px 0 10px">İşletmeler</h2>${ISK.filter(k=>IS[k].g>0).map(kart).join('')}<h2 style="font-size:22px;padding:6px 0 10px">Şehir yatırımları</h2>${ISK.filter(k=>IS[k].g<0).map(kart).join('')}<h2 style="font-size:22px;padding:6px 0 10px">Asker</h2>${kart('kisla')}</div>`;
   s.querySelector('.ls').scrollTop=y;s.querySelector('details').ontoggle=e=>sehir.a=e.target.open;$('shx').onclick=()=>s.hidden=true;
   s.querySelectorAll('[data-is]').forEach(b=>b.onclick=()=>play({k:'is',i:b.dataset.is}));s.querySelectorAll('[data-fi]').forEach(b=>b.onclick=()=>play({k:'if',i:b.dataset.fi,f:+b.dataset.f}));s.querySelectorAll('[data-gir]').forEach(b=>b.onclick=()=>dkAc(b.dataset.gir))}
