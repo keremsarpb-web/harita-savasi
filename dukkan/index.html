@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><title>Harita Savaşı · İşletmem</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#14110e">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#14110e;color:#fff;font:15px/1.35 system-ui,"Segoe UI",sans-serif;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab}canvas.el{cursor:pointer}[hidden]{display:none!important}
+button{font:600 15px system-ui,"Segoe UI",sans-serif;color:#fff;background:#231d18;border:1px solid #57483b;border-radius:9px;min-height:44px;padding:6px 12px;cursor:pointer}button:hover{background:#3a2f26}button:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}button:disabled{opacity:.4;cursor:default}
+#ust{position:fixed;left:0;right:0;top:0;display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap;padding:max(10px,env(safe-area-inset-top)) 12px 10px;background:#14110ee0;z-index:3}
+#ust h1{font-size:18px;margin:0}#ust span b{font-size:17px;font-variant-numeric:tabular-nums}#ust .s{margin-left:auto;display:flex;gap:8px}
+#alt{position:fixed;left:0;right:0;bottom:0;z-index:3;padding:8px 10px max(10px,env(safe-area-inset-bottom));background:#14110ee0;display:grid;gap:8px}
+#tep{min-height:22px;text-align:center;font-weight:600}
+#tus{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}#tus button{display:flex;gap:6px;align-items:center;padding:6px 11px}#tus kbd{font:600 12px system-ui;color:#cbb8a4;border:1px solid #57483b;border-radius:4px;padding:0 5px}
+#tus .ver{background:#c98a1b;border-color:#c98a1b;color:#1c1204}#tus .ver kbd{color:#1c1204;border-color:#1c1204}#tus .ver:hover{background:#e0a12e}
+.balon{position:fixed;left:0;top:0;z-index:2;transform:translate(-50%,-100%);background:#fff;color:#1d1712;border-radius:11px;padding:8px 11px;width:max-content;max-width:230px;pointer-events:none;box-shadow:0 5px 18px #0007;font-size:14px}
+.balon ul{margin:3px 0 6px;padding:0;list-style:none}.balon li.ok{color:#17653a;font-weight:700}.balon li.ok::after{content:" ✓"}.balon i{display:block;height:6px;border-radius:3px;background:#ddd5cc;overflow:hidden}.balon i b{display:block;height:100%;background:#2d8a4e}
+#mes{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:4;background:#14110ef0;border:1px solid #57483b;border-radius:9px;padding:9px 15px;text-align:center;pointer-events:none;width:max-content;max-width:calc(100vw - 24px)}
+#yuk{position:fixed;inset:0;z-index:9;background:#14110e;display:grid;place-content:center;text-align:center;gap:12px;padding:20px}#yuk h2{margin:0;font-size:26px}#cub{height:8px;width:min(320px,80vw);background:#3a2f26;border-radius:4px;overflow:hidden}#cub b{display:block;height:100%;width:4%;background:#e0a12e;transition:width .3s}
+.para{position:fixed;z-index:4;font-weight:800;font-size:22px;color:#ffe08a;text-shadow:0 2px 6px #000;pointer-events:none;animation:uc 1.4s forwards}@keyframes uc{to{transform:translateY(-90px);opacity:0}}
+#plan{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}#plan span{border:1px solid #57483b;border-radius:7px;padding:4px 9px;color:#d8c9b9}#plan .ok{background:#1f6b3d;color:#fff}#plan .si{border-color:#ffd27a;color:#fff;font-weight:700}
+@media(max-width:560px){#ust h1{width:100%}#ust{gap:4px 10px}#tus button{padding:4px 8px;font-size:14px}#tus kbd{display:none}#mes{top:112px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script></head><body>
+<div id="ust"><h1 id="ad">İşletmem</h1><span>Kazanç <b id="kaz">0</b></span><span>Para <b id="par">–</b></span><span id="mut"></span><div class="s"><button id="ses" aria-pressed="false">Sesi kapat</button><button id="cik">Haritaya dön</button></div></div>
+<div id="mes" role="status" hidden></div>
+<div id="alt" hidden><div id="plan"></div><div id="tep"></div><div id="tus"></div></div>
+<div id="yuk"><h2 id="yad">Dükkân açılıyor</h2><p id="ydur">İnsanlar ve eşyalar hazırlanıyor.</p><div id="cub"><b></b></div><button id="ycik">Haritaya dön</button></div>
+<script>setTimeout(()=>{if(!window.HAZIR)document.getElementById('ydur').textContent='Uzun sürdü. İnternetini kontrol et ya da haritaya dönüp yeniden dene.'},40000);
+document.getElementById('ycik').onclick=()=>parent!==window?parent.postMessage({hsd:1,kapat:1},'*'):history.back();
+addEventListener('error',e=>{if(!window.HAZIR)document.getElementById('ydur').textContent='3D açılamadı. '+(e.message||'')})</script>
+<script type="module" src="js/ana.js"></script></body></html>

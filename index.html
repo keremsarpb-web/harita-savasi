@@ -39,7 +39,7 @@ p{margin:0}.soft{color:var(--soft);font-size:14px}[hidden]{display:none!importan
 @keyframes go{to{stroke-dashoffset:-14}}
 #top{position:absolute;left:0;right:0;top:0;background:var(--ink);color:#fff;display:flex;align-items:center;gap:6px 16px;padding:8px 12px;flex-wrap:wrap}
 #top b.n{font-size:22px}#top .st{font-size:15px}#top .st b{font-size:17px;font-variant-numeric:tabular-nums}
-#top button{color:var(--ink)}#top .r{margin-left:auto;display:flex;gap:8px}#top button.go{color:#fff}
+#top button{color:var(--ink)}#top .r{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}#top .r button{flex:none}#mub{padding:0 10px}@media(max-width:560px){#top .r{gap:6px;margin-left:0}#top .r button{padding:0 9px;font-size:15px}}#top button.go{color:#fff}
 #sheet,#side{position:absolute;background:var(--pa);box-shadow:0 4px 24px #0004;padding:14px 16px;overflow:auto}
 #sheet{left:0;right:0;bottom:0;max-height:52%;border-radius:12px 12px 0 0;display:grid;gap:10px}
 #side{right:0;top:0;bottom:0;width:min(360px,100%);z-index:3;display:grid;gap:12px;align-content:start}
@@ -60,12 +60,13 @@ label{display:grid;gap:4px;font-size:15px}
 .off{border:1px solid var(--line);border-radius:8px;padding:10px;display:grid;gap:8px}
 .w{color:var(--red)!important}.a{color:var(--ok)!important}
 @media(min-width:760px){#sheet{left:16px;right:auto;bottom:16px;width:380px;border-radius:12px;max-height:calc(100% - 100px)}}
+@media(min-width:760px){#seh{z-index:7}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
 @supports(height:100dvh){body{height:100dvh}}
-#info{position:absolute;right:0;top:0;bottom:0;width:min(440px,100%);z-index:4;background:var(--pa);box-shadow:0 4px 24px #0004;display:flex;flex-direction:column}
-#info .up{padding:14px 16px 12px;display:grid;gap:10px;border-bottom:1px solid var(--line);flex:none}
-#info .ls{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px 16px 24px}
+#info,#seh{position:absolute;right:0;top:0;bottom:0;width:min(440px,100%);z-index:4;background:var(--pa);box-shadow:0 4px 24px #0004;display:flex;flex-direction:column}
+#info .up,#seh .up{padding:14px 16px 12px;display:grid;gap:10px;border-bottom:1px solid var(--line);flex:none}
+#info .ls,#seh .ls{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px 16px 24px}
 #info select{width:100%}#sheet{z-index:2}
 .tb{display:flex;gap:6px}.tb button{flex:1 1 0;padding:4px 6px;font-size:15px;line-height:1.15}.tb button[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:#fff}
 .kt{border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:0 0 12px}
@@ -74,6 +75,8 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
 .kt .tx{padding:10px 12px;display:grid;gap:3px}.kt h3{font:700 21px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;margin:0}
 .kt .tx a{color:#0b57a4;font-size:14px;padding:6px 0;justify-self:start}
 .kt.bs{display:flex;align-items:center}.kt.bs .em{font-size:34px;width:64px;text-align:center;flex:none}.kt.bs .tx{flex:1;padding-left:0}
+.mt{height:12px;border-radius:6px;background:linear-gradient(90deg,#b3121d,#d9822b 30%,#e3c84a 50%,#7db14a 70%,#17653a);position:relative;margin:6px 0 2px}.mt i{position:absolute;top:-4px;width:6px;height:20px;border-radius:3px;background:var(--ink);border:1px solid #fff;transform:translateX(-50%)}
+.is{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 10px;display:grid;gap:8px}.is .hd h3{font:700 21px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;margin:0;flex:1}.is .hd span.em{font-size:28px;line-height:1}.is .tb button{min-height:38px}.nd{display:flex;justify-content:space-between;font-size:15px;gap:10px}
 .sv{display:inline-flex;gap:3px;vertical-align:middle}.sv i{width:12px;height:12px;border-radius:3px;background:#d3dadf}.sv i.d{background:var(--ok)}
 </style></head><body>
 <svg id="map" role="application" aria-label="Dünya haritası"><g id="g">
@@ -85,6 +88,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
 <div id="sheet" hidden></div>
 <div id="cb" hidden></div>
 <div id="side" hidden></div>
+<div id="seh" role="dialog" aria-label="Şehrim" hidden></div>
 <div id="info" role="dialog" aria-label="Dünya rehberi" hidden></div>
 <div id="home"><form id="hf">
 <h1>Harita Savaşı</h1>
@@ -164,11 +168,38 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 // Gerçekçi 3D moddaki araçlar ve fiyatları (gercek/js/araclar.js ile aynı)
 const FI={f16:45,f15c:60,f15e:75,fa18e:60,f14:70,f22:160,f35a:130,f117:95,f4:50,f5:0,f86:15,a10:35,sr71:65,kaan:150,hurjet:35,mig15:15,mig21:30,mig29:50,mig31:75,su25:35,su27:70,su30:80,su35:80,su47:75,su57:150,j10:45,j20:150,jf17:35,typhoon:60,rafale:55,gripen:35,m2000:40,b52:200,b1b:180,b2:300,tu160:240,spitfire:9,p51:11,bf109:10,f16v:50,f16ozgur:45,f15ex:80,ea18g:60,fa18c:55,f35b:130,f35c:130,yf23:150,f104:30,f105:45,f106:45,f111:65,f100:30,a4:20,a6:35,a7:30,av8b:35,f20:30,t38:15,t7:35,f8:30,b1h:260,b17:90,b29:110,b47:140,b58:120,u2:20,kaanp:150,hurkus:0,tb2:12,tb3:14,akinci:25,kizilelma:75,anka:15,aksungur:19,anka3:70,mig17:18,mig19:25,mig23:40,mig25:55,mig27:40,mig35:55,su7:30,su22:40,su24:65,su33:75,su34:80,su37:80,su75:130,su30sm:80,yak38:30,yak130:25,yak141:45,tu95:190,tu22m:150,tu16:120,a50:60,il76:55,an124:90,be200:95,j7:25,j8:45,j10c:55,j11:75,j15:80,j16:80,j35:130,j36:180,jh7:55,q5:25,h6k:130,y20:60,kj2000:60,wl2:20,ch5:19,gj11:80,tornado:45,jaguar:30,mf1:30,m3:35,m4:50,setendard:20,alphajet:20,neuron:70,harrier:30,hawk:20,vulcan:130,victor:140,lightning:40,tempest:160,m346:25,amx:25,viggen:45,draken:35,gripene:45,l39:20,f2:55,x2:120,t4:20,kf21:140,fa50:35,tejas:40,su30mki:75,kfir:40,f15i:75,f16i:50,f35i:130,heron:25,kowsar:25,shahed129:13,chingkuo:40,jf17b3:35,mq1:13,mq9:25,rq4:50,rq170:60,x47b:110,c130:35,ac130:120,a400m:45,c17:65,c5:85,c390:40,e3:50,e7:40,p8:120,kc46:55,a29:11,zero:9,fw190:11,p47:13,corsair:12,p38:15,hurricane:10,yak3:9,la7:10,me262:10,meteor:12,vampire:13,t129:30,atak2:60,gokbey:30,ah64:50,ah1z:50,uh60:30,mh60:40,ch47:50,ch53:75,uh1:25,ah6:18,oh58:20,rah66:40,mi24:55,mi28:60,ka50:50,ka52:50,mi8:40,mi26:120,ka27:40,tiger:35,nh90:40,aw101:45,lynx:30,gazelle:19,mangusta:30,z10:35,z19:30,z20:35,rooivalk:35,prachand:35,altay:55,m60t:40,leo2a4:40,leo2a7:55,leo1:35,kf51:55,tiger1:35,tiger2:45,panther:35,pz4:30,maus:60,m1a2:40,abramsx:55,m60:40,m48:40,sherman:30,m10b:35,pershing:35,t34:30,is2:30,is7:35,kv2:35,t55:0,t62:30,t64:35,t72:35,t80:35,t90m:40,t14:60,t10:35,chal2:40,chal3:55,chieftain:35,centurion:40,churchill:35,leclerc:35,amx30:30,amx13:19,ariete:40,strv122:40,strv103:35,pt91:35,pl01:40,oplot:40,type99:40,type96:30,type59:30,type15:35,k2:50,k1:35,type10:30,type90:35,type74:30,merkava4:55,merkava1:40,arjun:45,khalid:35,karrar:40,m2020:35,osorio:35,tam:30,bradley:20,puma:30,marder:20,bmp1:15,bmp2:17,bmp3:19,t15:35,cv90:19,warrior:18,namer:25,kaplan:16,tulpar:25,m113:15,zbd04:20,k21:20,stryker:20,btr80:20,btr82:20,bumerang:25,boxer:25,pars:25,pars6:20,arma:20,ejder:16,kirpi:20,cobra:15,humvee:11,tigr:15,vbci:25,patria:25,centauro:20,amx10rc:16,type16:20,firtina:35,m109:35,pzh:35,k9:35,msta:30,koalitsiya:30,as90:35,plz05:35,caesar:50,archer:75,himars:35,grad:35,smerch:65,trlg:45,sakarya:45,katyusa:30,pinaka:50,k239:45,m270:30,tos1:30,siper:65,hisaro:35,s400:140,s300:90,s500:220,patriot:70,thaad:120,nasams:35,iris:40,sampt:75,demirkubbe:50,davut:95,hq9:120,cheongung:40,akashh:30,kub:25,bavar:110,pantsir:25,tor:25,buk:50,tunguska:20,shilka:17,gepard:18,korkut:18,hisara:25,sungur:19,avenger:18,osa:20,crotale:20,zu23:16,centurionc:17,radar1:15,tayfun:80,bora:65,atmacak:65,iskander:80,topolm:260,yars:270,scud:70,bastion:70,df21:120,df41:270,df17:120,typhon:120,darkeagle:150,hwasong:280,agni5:190,brahmosk:75,shahab:110,jericho:210,nimitz:410,ford:410,qe:350,cdg:300,kuznetsov:340,liaoning:340,shandong:350,fujian:380,vikrant:310,mugem:340,anadolu:170,america:220,mistral:160,izumo:170,juan:170,cavour:180,canberra:180,dokdo:150,type075:210,burke:160,zumwalt:160,tico:180,type45:130,type055:180,type052:140,sovremenny:100,udaloy:110,slava:130,kirov:210,kongo:160,maya:170,sejong:190,horizon:120,kolkata:130,hobart:120,tf2000:160,istanbul:80,barbaros:80,gabya:85,fremm:110,fdi:90,lafayette:75,constellation:120,perry:80,lcsf:75,type23:100,type26:120,sachsen:110,f125:100,gorshkov:110,krivak:75,type054:95,shivalik:110,halifax:90,nansen:95,anzac:80,mogami:95,ada:65,visby:40,saar6:75,k130:60,steregus:70,karakurt:50,type056:55,gowind:75,kaliyon:50,kilic:40,skjold:35,tarantul:40,type022:30,tuzla:35,cyclone:35,iowa:250,yamato:270,bismarck:230,hood:220,yavuz:170,roma:220,richelieu:220,nagato:220,virginia:100,ohio:160,seawolf:110,losangeles:100,akulatayfun:240,borei:170,yasen:130,akula:130,kilo:80,reis:60,gur:55,type212:60,astute:100,vanguard:150,triomphant:140,suffren:85,soryu:80,type094:120,type093:95,gotland:55,konteyner:30,tanker:30,kargo2:30};
 const EP=100;// dünyanın sıfırlanma sayısı: bundan küçük ep taşıyan her kayıt eski oyundur, okunurken sıfırlanır
+/* ---------- şehir: işletmeler, mutluluk, kışla ----------
+Tur başına bedava para yok: para işletmelerden, dükkânda yapılan satıştan ve ticaretten gelir. Bir tur bir gündür.
+c: açma fiyatı, g: günlük kâr, m: mutluluğa etkisi (seviye başına), gir: içine girilebilir */
+const IS={doner:{a:'Dönerci',e:'🥙',c:40,g:6,m:1,gir:1},firin:{a:'Fırın',e:'🥖',c:35,g:5,m:1,gir:1},kafe:{a:'Kafe',e:'☕',c:60,g:8,m:2,gir:1},market:{a:'Market',e:'🛒',c:100,g:13,m:1,gir:1},sinema:{a:'Sinema',e:'🎬',c:180,g:20,m:3,gir:1},otel:{a:'Otel',e:'🏨',c:320,g:37,m:1,gir:1},fabrika:{a:'Fabrika',e:'🏭',c:450,g:62,m:-3},avm:{a:'AVM',e:'🏬',c:700,g:85,m:4,gir:1},
+  park:{a:'Park',e:'🌳',c:60,g:-1,m:4},okul:{a:'Okul',e:'🏫',c:130,g:-3,m:5},hastane:{a:'Hastane',e:'🏥',c:220,g:-5,m:6},stad:{a:'Stadyum',e:'🏟️',c:400,g:-6,m:7},
+  kisla:{a:'Kışla',e:'🎖️',c:80,g:0,m:0}};
+const ISK=Object.keys(IS),SVM=5,FIY=[['Ucuz',.75,2],['Normal',1,0],['Pahalı',1.3,-2]],KAP=[60,200,500,1200,2500,5000];
+const PARA0=150,MUT0=50;// başlangıç parası (ilk dükkân bununla açılır) ve mutluluk
+// mutluluk basamağı: 0 çok kötü … 4 çok mutlu. MUA: para çarpanı, GAS: günde gelen asker (bin)
+const MUN=['Çok kötü','Kötü','Normal','Mutlu','Çok mutlu'],MUA=[.25,.6,1,1.2,1.5],GAS=[0,0,2,5,10],MUY=['😡','🙁','😐','🙂','😄'];
+const mub=v=>v<20?0:v<40?1:v<60?2:v<80?3:4;
+const sv=(S,n,k)=>S.N[n].I?.[k]?.[0]||0;
+const isC=(S,n,k)=>IS[k].c*(sv(S,n,k)+1);// açma ya da bir seviye büyütme
+const pazar=(S,n)=>.7+Math.sqrt(toprakG(S,n))/20;// çok ve büyük toprak: çok müşteri
+const isG1=(S,n,k)=>{const l=sv(S,n,k),q=IS[k];return!l||!q.g?0:q.g<0?q.g*l:q.g*l*pazar(S,n)*MUA[mub(S.N[n].m)]*FIY[S.N[n].I[k][1]][1]};
+const isG=(S,n)=>Math.round(ISK.reduce((a,k)=>a+isG1(S,n,k),0));
+// mutluluğun gideceği yer ve nedenleri
+function mutN(S,n){const L=[['Şehrin temel hâli',44]];let d=0,i=0,f=0;for(const k of ISK){const l=sv(S,n,k);if(!l)continue;const v=Math.round(IS[k].m*(1+(l-1)*.5));if(IS[k].g<0)d+=v;else i+=v;if(IS[k].g>0)f+=FIY[S.N[n].I[k][1]][2]}
+  if(d)L.push(['Park, okul, hastane, stadyum',d]);if(i)L.push(['İşletmeler ve iş imkânı',i]);if(f)L.push([f>0?'Ucuz fiyatlar':'Pahalı fiyatlar',f]);
+  const w=NI.filter(z=>z!=n&&alive(S,z)&&rel(S,n,z)=='w').length;if(w)L.push([`Savaş (${w} ülkeyle)`,-Math.min(24,8*w)]);
+  const b=NI.filter(z=>z!=n&&(rel(S,n,z)=='i'||S.A[pk(n,z)])).length;if(b)L.push(['Dost ülkeler ve ticaret',Math.min(9,3*b)]);
+  return L}
+const mutH=(S,n)=>Math.max(0,Math.min(100,mutN(S,n).reduce((a,x)=>a+x[1],0)));
+const kap=(S,n)=>KAP[sv(S,n,'kisla')],egT=(S,n)=>(S.N[n].E||[]).reduce((a,x)=>a+x[1],0);// eğitim yeri ve dolu kısmı
+// eğitimi biten askerler orduya katılır
+function mezun(S,n,hep){const N=S.N[n];let top=0;N.E=(N.E||[]).filter(x=>{if(!hep&&--x[2]>0)return true;const t=S.T[x[0]]?.[0]==n?x[0]:own(S,n)[0];if(t){S.T[t][1]+=x[1];top+=x[1]}return false});return top}
+function gun(S,n){const N=S.N[n];N.g+=income(S,n);const a=GAS[mub(N.m)],L=own(S,n);if(a&&L.length)S.T[L.includes(n)?n:L[0]][1]+=a;mezun(S,n);
+  const h=mutH(S,n);N.m+=Math.max(-4,Math.min(4,h-N.m))}
 function newGame(){
   const S={C:[],ep:EP,q:0,b:Math.floor(Date.now()/1000),v:0,fx:6,bz:1,az:1,turn:1,T:{},N:{},R:{},A:{},O:[],M:[],L:[],i:1,win:''};
   for(const t of TI)S.T[t]=X[t]?[X[t][1],X[t][2],0]:[t,D[t][2],0];
-  for(const n of NI)S.N[n]={g:0,h:0,r:0,c:0,p:'',u:[]};
-  for(const n of NI)S.N[n].g=income(S,n);
+  for(const n of NI)S.N[n]={g:PARA0,h:0,r:0,c:0,p:'',u:[],I:{},m:MUT0,E:[]};
   S.N.kerov.u=['f5'];// eski sürümler bu işareti görünce 6 milyon askeri yeniden vermez
   return S}
 // eski oyunun kaydı: ülkeler ilk hâline döner; elle çizilen sınırlar, şifreler ve oyun hızı kalır.
@@ -176,10 +207,10 @@ function newGame(){
 function sifirla(o){const S=newGame();S.b=o.b;S.q=o.q;S.C=o.C;S.v=o.v;S.ak=o.ak;S.hit=[];for(const n of NI){const a=S.N[n],e=o.N[n];a.p=e.p;a.c=e.c;a.h=e.h}log(S,'Dünya sıfırlandı. Bütün ülkeler ilk hâline döndü.');return S}
 const own=(S,n)=>TI.filter(t=>S.T[t][0]==n);
 const toprakG=(S,n)=>own(S,n).reduce((a,t)=>a+inc(t),0);
-// ticaret anlaşması: iki ülke de her tur, toprak gelirleri toplamının onda birini kazanır (en az 5)
+// ticaret anlaşması: iki ülke de her tur, işletme gelirleri toplamının onda birini kazanır (en az 5)
 const YOL=5,ortak=(S,n)=>NI.filter(z=>z!=n&&S.A[pk(n,z)]);
-const tic=(S,a,b)=>Math.max(5,Math.round((toprakG(S,a)+toprakG(S,b))/10));
-const gelirT=(S,n)=>ortak(S,n).reduce((a,z)=>a+tic(S,n,z),toprakG(S,n));// toprak + ticaret
+const tic=(S,a,b)=>Math.max(5,Math.round((Math.max(0,isG(S,a))+Math.max(0,isG(S,b)))/10));
+const gelirT=(S,n)=>ortak(S,n).reduce((a,z)=>a+tic(S,n,z),isG(S,n));// işletmeler + ticaret
 const income=(S,n)=>own(S,n).length?Math.max(0,gelirT(S,n)+(S.N[n].e||0)):0;// e: yöneticinin eklediği fark
 const silA=(S,d)=>{for(const k in S.A)if(k.split('-').includes(d))delete S.A[k]};
 const teklif=o=>o.k=='b'?'barış teklif ediyor':o.k=='i'?'ittifak teklif ediyor':o.k=='t'?'ticaret anlaşması teklif ediyor':o.k=='s'?`${fm(o.n)} askerini ${o.p} paraya satmak istiyor`:`${o.p} paraya ${fm(o.n)} asker almak istiyor`;
@@ -219,7 +250,16 @@ function cmd(S,n,c){
     const s=L.reduce((a,t)=>a+S.T[t][1],0),b=Math.floor(s/L.length);L.forEach((t,i)=>S.T[t][1]=b+(i<s%L.length?1:0));return''}
   if(c.k=='para'){me.g=Math.min(me.g+1e6,1e12);return'1 milyon para geldi.'}// Shift+P
   if(c.k=='ak'){if(n!='kerov')return'Bunu yalnızca KEROVANYA yapabilir.';S.ak=S.ak?0:1;log(S,`${D.kerov[0]} asker almayı bütün ülkelere ${S.ak?'kapattı':'açtı'}.`);return''}// Shift+K
-  if(c.k=='r'){if(S.ak)return'Asker alma şu an kapalı. KEROVANYA açabilir.';if(!has(S.T,c.t)||S.T[c.t][0]!=n||!num(c.n))return'Burada asker alamazsın.';if(me.g<c.n)return'Paran yetmiyor.';me.g-=c.n;S.T[c.t][1]+=c.n;return''}
+  if(c.k=='is'){// işletme aç ya da büyüt
+    if(!has(IS,c.i))return'Böyle bir işletme yok.';const l=sv(S,n,c.i),p=isC(S,n,c.i);if(l>=SVM)return IS[c.i].a+' en büyük hâlinde.';if(me.g<p)return'Paran yetmiyor.';me.g-=p;me.I[c.i]=[l+1,l?me.I[c.i][1]:1];if(!l)log(S,`${D[n][0]} ${IS[c.i].a} açtı.`);return''}
+  if(c.k=='if'){if(!has(IS,c.i)||!(IS[c.i].g>0)||!sv(S,n,c.i)||![0,1,2].includes(c.f))return'Bu fiyat ayarlanamaz.';me.I[c.i][1]=c.f;return''}
+  if(c.k=='sat'){// dükkânda elle satış. Kazanç zamanla sınırlı: büyük işletme saniyede daha çok kazanabilir
+    if(!has(IS,c.i)||!IS[c.i].gir||!sv(S,n,c.i)||!Number.isInteger(c.p)||c.p<0||![-1,0,1].includes(c.y))return'';
+    const z=Date.now(),b=me.kb||[z,40,z];const hz=.35*Math.sqrt(IS[c.i].g)*(1+.15*(sv(S,n,c.i)-1));b[1]=Math.min(80*hz,b[1]+(z-b[0])/1000*hz);b[0]=z;me.kb=b;const p=Math.min(c.p,Math.floor(b[1]));b[1]-=p;me.g+=p;
+    if(c.y&&z-b[2]>4000){b[2]=z;me.m=Math.max(0,Math.min(100,me.m+c.y))}return''}
+  if(c.k=='tal'){// kışlada elle yaptırılan talim: 2 bin asker ve bekleyen eğitim hemen biter
+    if(!sv(S,n,'kisla'))return'Önce kışla yaptır.';const z=Date.now();if(me.tl&&z-me.tl<12000)return'';me.tl=z;const L=own(S,n),q=mezun(S,n,1);S.T[L.includes(n)?n:L[0]][1]+=2;log(S,`${D[n][0]} talimi tamamladı: ${fm(2+q)} asker orduya katıldı.`);return''}
+  if(c.k=='r'){if(S.ak)return'Asker alma şu an kapalı. KEROVANYA açabilir.';if(!has(S.T,c.t)||S.T[c.t][0]!=n||!num(c.n))return'Burada asker alamazsın.';if(me.g<c.n)return'Paran yetmiyor.';if(egT(S,n)+c.n>kap(S,n))return`Kışlada ${fm(Math.max(0,kap(S,n)-egT(S,n)))} kişilik yer var. Kışlayı büyüt.`;me.g-=c.n;const j=me.E.find(x=>x[0]==c.t&&x[2]==2);if(j)j[1]+=c.n;else me.E.push([c.t,c.n,2]);return''}
   if(c.k=='z'){if(!has(S.T,c.t)||S.T[c.t][0]!=n||!num(c.n)||c.n<2)return'Burada asker satamazsın.';if(S.T[c.t][1]<c.n)return'O kadar askerin yok.';S.T[c.t][1]-=c.n;me.g+=Math.floor(c.n/2);return''}
   if(c.k=='f'){if(!has(S.T,c.t)||S.T[c.t][0]!=n)return'Burası senin değil.';const p=fortCost(S,c.t);if(S.T[c.t][2]>=3)return'Sur zaten en üst seviyede.';if(me.g<p)return'Paran yetmiyor.';me.g-=p;S.T[c.t][2]++;return''}
   if(c.k=='m'){
@@ -284,7 +324,7 @@ function resolve(S){
   for(const m of go){if(!alive(S,m.o)&&!m.n)continue;const e=S.T[m.t][0];
     if(e==m.o||rel(S,m.o,e)=='i')S.T[m.t][1]+=m.n;else if(rel(S,m.o,e)=='w'){fight(S,m);hit.push(m.t)}else back(S,m)}
   S.turn++;S.hit=hit;
-  for(const n of NI){if(hum(S,n))S.N[n].g+=income(S,n);S.N[n].r=0}
+  for(const n of NI){if(hum(S,n)&&alive(S,n))gun(S,n);S.N[n].r=0}
   S.O=S.O.filter(o=>S.turn-o.s<(S.N[o.t].h?4:25));
   winner(S)}
 
@@ -292,7 +332,7 @@ function resolve(S){
 Ayrı bir sunucu bilgisayarı yok: o an bağlı olan cihazlardan biri dünyayı yürütür.
 O çıkınca başka bir cihaz son durumdan devam eder; durum her cihazda da saklanır. */
 const SUNUCU='';// kalıcı sunucunun adresi (wss://…/oyun). Boşsa dünyayı oyunculardan birinin cihazı yürütür.
-const WORLD='harita-savasi-a66de6bab8';
+const WORLD='harita-savasi-c41f7e9d20';
 const HIZ=[[90,'1x'],[30,'3x'],[10,'9x']];// tur süresi (sn), ad
 const ADMIN='249d0276ebe3a69a';// admin kodunun özeti; kodun kendisi burada yazmaz
 let ADM=false,ACODE='';
@@ -302,14 +342,14 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms)),limit=(p,ms)=>Promise.race([p,ne
 // Basit özet: arkadaş arası koruma içindir, gerçek güvenlik sağlamaz.
 function hash(n,p){let o='';for(const k of[1,2]){let a=0xdeadbeef^k,b=0x41c6ce57^k;for(const c of n+':'+p){const x=c.codePointAt(0);a=Math.imul(a^x,2654435761);b=Math.imul(b^x,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);o+=(a>>>0).toString(16).padStart(8,'0')}return o}
 try{for(const k of['hs-dunya','hs-giris','hs-dunya-2','hs-giris-2'])localStorage.removeItem(k)}catch{}
-try{const y=localStorage.getItem('hs-dunya-3');if(y&&JSON.parse(y).ep<EP)localStorage.setItem('hs-yedek',y)}catch{}// sıfırlamadan önceki son hâl bu cihazda yedek durur
+try{const y=localStorage.getItem('hs-dunya-3');if(y){if(JSON.parse(y).ep<EP)localStorage.setItem('hs-yedek',y);if(!localStorage.getItem('hs-dunya-4'))localStorage.setItem('hs-dunya-4',y)}}catch{}// işletmelerden önceki kayıt bir kez taşınır
 const MEM={};// tarayıcı kaydetmeye izin vermezse bellekte tut
 const store=(k,v)=>{if(v===null)delete MEM[k];else if(v!==undefined)MEM[k]=JSON.stringify(v);try{v===undefined?0:v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return JSON.parse(localStorage.getItem(k))}catch{return MEM[k]?JSON.parse(MEM[k]):null}};
-function pack(S,max=1e9){const v={sv:1,ep:S.ep,q:S.q,b:S.b,v:S.v,fx:S.fx,bz:S.bz?1:0,az:S.az?1:0,C:S.C||[],ak:S.ak?1:0,u:S.turn,w:S.win,i:S.i,T:TI.map(t=>[NI.indexOf(S.T[t][0]),S.T[t][1],S.T[t][2]]),N:NI.map(n=>{const N=S.N[n];return[N.g,N.h,N.r,N.c,N.p,N.u||[],N.e||0]}),R:S.R,A:Object.keys(S.A),O:S.O,M:S.M,L:S.L.slice(),h:S.hit||[],l:dead?Math.max(0,Math.round((dead-Date.now())/1000)):-1};
+function pack(S,max=1e9){const v={sv:1,ep:S.ep,q:S.q,b:S.b,v:S.v,fx:S.fx,bz:S.bz?1:0,az:S.az?1:0,C:S.C||[],ak:S.ak?1:0,u:S.turn,w:S.win,i:S.i,T:TI.map(t=>[NI.indexOf(S.T[t][0]),S.T[t][1],S.T[t][2]]),N:NI.map(n=>{const N=S.N[n];return[N.g,N.h,N.r,N.c,N.p,N.u||[],N.e||0,N.I||{},N.m,N.E||[]]}),R:S.R,A:Object.keys(S.A),O:S.O,M:S.M,L:S.L.slice(),h:S.hit||[],l:dead?Math.max(0,Math.round((dead-Date.now())/1000)):-1};
   const z=()=>new TextEncoder().encode(JSON.stringify(v)).length;while(z()>max&&v.L.length)v.L.pop();if(z()>max)v.C=[];return v}
 // ALPİNO'dan önceki kayıtlarda onun satırı yok: varsa bu cihazın bildiği hâli, yoksa ilk hâli kullanılır
-const YENI={T:[NI.indexOf('alpino'),D.alpino[2],0],N:[inc('alpino'),0,0,0,'',[],0]};
-function tamamla(p){if(p.T.length>=TI.length)return p;let y;try{y=V?pack(V):store('hs-dunya-3')}catch{}const T=p.T.slice(),N=p.N.slice(),i=TI.indexOf('alpino'),j=NI.indexOf('alpino');T[i]=y?.T?.[i]||YENI.T;N[j]=y?.N?.[j]||YENI.N;
+const YENI={T:[NI.indexOf('alpino'),D.alpino[2],0],N:[PARA0,0,0,0,'',[],0]};
+function tamamla(p){if(p.T.length>=TI.length)return p;let y;try{y=V?pack(V):store('hs-dunya-4')}catch{}const T=p.T.slice(),N=p.N.slice(),i=TI.indexOf('alpino'),j=NI.indexOf('alpino');T[i]=y?.T?.[i]||YENI.T;N[j]=y?.N?.[j]||YENI.N;
   // eskiden elle çizilip KEROVANYA'ya verilen Rusya parçası artık ALPİNO: o çizim kalkar
   const C=(Array.isArray(p.C)?p.C:[]).filter(c=>{if(!cizOku(c))return false;const h=[];for(let k=1;k<c.length;k+=2)h.push([c[k]/4,c[k+1]/4]);return!(Math.abs(alan(h))>8000&&sar([h],MAP.t.alpino.x,MAP.t.alpino.y))});
   return{...p,T,N,C}}
@@ -319,7 +359,10 @@ function unpack(p){p=tamamla(p);const I=v=>{if(!Number.isInteger(v)||v<0)throw 0
     M:p.M.slice(0,200).map(m=>({i:I(m.i),o:id(D,m.o),f:id(MAP.t,m.f),t:id(MAP.t,m.t),n:I(m.n),e:I(m.e),s:I(m.s)})),
     L:p.L.slice(0,12).map(l=>[I(l[0]),String(l[1]).slice(0,200)])};
   TI.forEach((t,i)=>S.T[t]=[id(D,NI[p.T[i][0]]),I(p.T[i][1]),Math.min(3,I(p.T[i][2]))]);
-  NI.forEach((n,i)=>{const a=p.N[i];S.N[n]={g:I(a[0]),h:a[1]?1:0,r:a[2]?1:0,c:a[3]?1:0,p:/^[0-9a-f]{16}$/.test(a[4])?a[4]:'',e:Number.isInteger(a[6])&&Math.abs(a[6])<=2e9?a[6]:0,u:Array.isArray(a[5])?a[5].filter(x=>has(FI,x)).slice(0,600):[]}});
+  NI.forEach((n,i)=>{const a=p.N[i];S.N[n]={g:I(a[0]),h:a[1]?1:0,r:a[2]?1:0,c:a[3]?1:0,p:/^[0-9a-f]{16}$/.test(a[4])?a[4]:'',e:Number.isInteger(a[6])&&Math.abs(a[6])<=2e9?a[6]:0,u:Array.isArray(a[5])?a[5].filter(x=>has(FI,x)).slice(0,600):[],I:{},m:Number.isInteger(a[8])?Math.max(0,Math.min(100,a[8])):MUT0,E:[]};const N=S.N[n];
+    if(a[7]&&typeof a[7]=='object')for(const k of ISK){const q=a[7][k];if(Array.isArray(q)&&[1,2,3,4,5].includes(q[0]))N.I[k]=[q[0],[0,1,2].includes(q[1])?q[1]:1]}
+    if(!a[7]&&N.g<PARA0)N.g=PARA0;// işletmelerden önceki kayıt: ilk dükkânı açacak para
+    if(Array.isArray(a[9]))N.E=a[9].slice(0,60).filter(x=>Array.isArray(x)&&has(MAP.t,x[0])&&Number.isInteger(x[1])&&x[1]>0&&[1,2].includes(x[2])).map(x=>x.slice(0,3))});
   for(const a of NI)for(const b of NI)if(a<b&&['w','i'].includes(p.R[a+'-'+b]))S.R[a+'-'+b]=p.R[a+'-'+b];
   if(Array.isArray(p.A))for(const a of NI)for(const b of NI)if(a<b&&p.A.includes(a+'-'+b))S.A[a+'-'+b]=1;
   return S.ep<EP?sifirla(S):S}
@@ -327,7 +370,7 @@ function unpack(p){p=tamamla(p);const I=v=>{if(!Number.isInteger(v)||v<0)throw 0
 // Böylece kimse yokken açılan boş dünya, fetihlerin olduğu asıl dünyanın yerine geçemez.
 const cizOku=c=>Array.isArray(c)&&c.length>6&&c.length<202&&c.length%2&&c.every(v=>Number.isInteger(v)&&v>=0&&v<=6400)&&c[0]<TI.length?c:null;
 const newer=(a,b)=>a.ep!=b.ep?a.ep>b.ep:a.b!=b.b?a.b<b.b:a.q>b.q;
-function sakla(p,S){try{if(newer(unpack(store('hs-dunya-3')),S))return}catch{}store('hs-dunya-3',p)}
+function sakla(p,S){try{if(newer(unpack(store('hs-dunya-4')),S))return}catch{}store('hs-dunya-4',p)}
 // YENIH: dünyayı yürüten sayfa yeni sürüm mü. AKB: KEROVANYA'nın bekleyen asker alma isteği (1 kapalı, 0 açık, null yok)
 let YENIH=1,AKB=null;
 function akBak(){if(AKB==null||!YENIH||ME!='kerov'||!V)return;const z=AKB;AKB=null;setTimeout(()=>{if(ME!='kerov')return;if(!YENIH){AKB=z;return}if((V.ak?1:0)!=z)play({k:'ak'})},300)}
@@ -345,12 +388,12 @@ function adminSet(S,c){
   else log(S,`Yönetici ${tn(c.t)} ordusunu düzenledi.`);
   return''}
 function lead(net){
-  let S;try{S=unpack(store('hs-dunya-3'))}catch{S=newGame();log(S,'Yeni dünya kuruldu.')}
+  let S;try{S=unpack(store('hs-dunya-4'))}catch{S=newGame();log(S,'Yeni dünya kuruldu.')}
   if(V&&newer(V,S))S=structuredClone(V);
   for(const n of NI)S.N[n].h=0;
   const P=new Map,bad=new Map,AD=new Set;
   const seat=()=>{for(const n of NI)S.N[n].h=[...P.values()].includes(n)?1:0};
-  const push=()=>{S.q=Math.max(S.q,1e7)+1;/* eski oyunun kayıtları 1e7'nin altında kalır, yeni hamlelerin yerine geçemez */const v=pack(S);net.cast(v);got(v)};
+  const push=()=>{S.q=Math.max(S.q,2e7)+1;/* eski oyunun kayıtları 2e7'nin altında kalır, yeni hamlelerin yerine geçemez */const v=pack(S);net.cast(v);got(v)};
   const clock=()=>{dead=S.win?0:Date.now()+HIZ[S.v][0]*1000};
   const next=()=>{resolve(S);clock();push();S.hit=[]};
   const check=()=>{const h=NI.filter(n=>S.N[n].h&&alive(S,n));if(!S.win&&h.length&&h.every(n=>S.N[n].r))next()};
@@ -380,7 +423,7 @@ function lead(net){
 function reply(m){if(!m||typeof m!='object')return;if(m.g3)return g3net(m.g3);
   if(m.ad!==undefined){ADM=!!m.ad;if(!ADM)ACODE='';else toast('Yönetici girişi açık. Düzenlemek için haritada bir ülkeye dokun.');render(null);sheet();if(!$('side').hidden)side()}
   if(m.e){toast(String(m.e));G3?.contentWindow.postMessage({hs3d:1,soz:String(m.e)},'*')}if(m.no)say(String(m.no),1);
-  if(m.out){ME='';want=store('hs-giris-3',null);sel='';render(null);sheet();$('home').hidden=false}
+  if(m.out){ME='';$('seh').hidden=true;dkKapat();want=store('hs-giris-3',null);sel='';render(null);sheet();$('home').hidden=false}
   if(has(D,m.ok)){const first=ME!=m.ok;ME=m.ok;want=store('hs-giris-3',{n:ME,p:String(m.p)});if(m.t)toast(m.t);devIste();akBak();if(first){say('');$('home').hidden=true;$('sifre').value='';render(null);const t=V&&own(V,ME)[0];if(t){const[w,h]=size();centre(t,Math.max(w/W,h*.78/HH))}else toast('Ülken haritadan silinmiş. Yeni oyunu bekle ya da başka ülkeye gir.')}}}
 function act(m){if(H)H.msg('me',m,reply);else if(NET?.send)NET.send(m);else toast('Bağlantı bekleniyor…')}
 const play=c=>act({c});
@@ -393,7 +436,7 @@ async function connect(){const me=++gen,live=()=>me==gen;drop();net('Dünyaya ba
     try{if(inClaude())await viaRoom(live);else if(SUNUCU)await viaSunucu(live);else if(!window.RTCPeerConnection)alone('Bu tarayıcı çevrimiçi oyunu açamıyor, yalnız oynuyorsun. Chrome ya da Safari ile açabilirsin.');else await viaPeer(live);if(live())ready();return}
     catch(e){if(!live())return;drop();if(++tries>3)say('Dünyaya hâlâ bağlanılıyor… İnternetini kontrol et. '+(SUNUCU?'':'Dünyayı yürüten oyuncu yeni çıktıysa 1 dakika sürebilir.'));await wait(800+Math.random()*1500)}}}
 // istemci olunca: elimizdeki dünya daha ilerideyse gönder
-function follow(send){const mine=store('hs-dunya-3');let one=0;return p=>{if(!got(p))return;if(!one){one=1;try{if(p.ep<EP)send({S:pack(V)});/* yürüten eski sürüm: sıfırlanan dünyayı ona da ver */else if(mine&&newer(unpack(mine),V))send({S:mine})}catch{}}}}
+function follow(send){const mine=store('hs-dunya-4');let one=0;return p=>{if(!got(p))return;if(!one){one=1;try{if(p.ep<EP)send({S:pack(V)});/* yürüten eski sürüm: sıfırlanan dünyayı ona da ver */else if(mine&&newer(unpack(mine),V))send({S:mine})}catch{}}}}
 function loadPeer(){return window.Peer?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js';s.onload=ok;s.onerror=()=>{s.remove();no(Error('lib'))};document.head.append(s)})}
 // kalıcı sunucu: oyunu ve kaydı sunucu tutar, bu cihaz yalnızca bağlanır
 async function viaSunucu(live){
@@ -404,7 +447,7 @@ async function viaSunucu(live){
   catch(e){me.close();throw e}
   iv=setInterval(()=>{if(Date.now()-son>50000)return w.close(),kop();if(w.readyState==1)w.send('ping')},20000)}
 // bu cihazda kayıtlı, sunucudakinden farklı bir dünya varsa yönetici onu sunucuya taşıyabilir
-function yerel(){if(!SUNUCU||!ADM||!V)return null;try{const p=store('hs-dunya-3'),o=unpack(p);return newer(o,V)?[p,o]:null}catch{return null}}
+function yerel(){if(!SUNUCU||!ADM||!V)return null;try{const p=store('hs-dunya-4'),o=unpack(p);return newer(o,V)?[p,o]:null}catch{return null}}
 async function viaPeer(live){
   await loadPeer();const opt=window.PEER_OPT||{};
   const open=id=>{const p=id?new Peer(id,opt):new Peer(opt);return limit(new Promise((ok,no)=>{p.once('open',()=>ok(p));p.once('error',no)}),12000).catch(e=>{p.destroy();throw e})};
@@ -425,10 +468,13 @@ async function viaPeer(live){
   const cs=new Map,snd=(c,m)=>{try{if(c?.open)c.send(m)}catch{}};let end=0;
   const beat=setInterval(()=>{for(const[k,c]of cs){snd(c,{b:1});if(Date.now()-c.last>20000)bye(k)}},3000);
   const bye=k=>{const c=cs.get(k);if(!c)return;cs.delete(k);H?.leave(k);try{c.close()}catch{}};
-  const me={cast(v){for(const c of cs.values())snd(c,{s:v})},to(k,m){snd(cs.get(k),m)},close(){end=1;clearInterval(beat);q.destroy()},
+  const me={cast(v){for(const c of cs.values())snd(c,{s:v})},to(k,m){snd(cs.get(k),m)},close(){end=1;clearInterval(beat);clearInterval(yok);q.destroy()},
     ilk:()=>cs.keys().next().value,devret(k){const s=pack(V);H=null;BEKLE=Date.now()+12000;for(const[j,c]of cs)snd(c,{s,dv:j==k?1:2});setTimeout(()=>{if(NET===me)connect()},400)}};
   const fail=()=>{if(!end&&NET===me)connect()};q.on('disconnected',fail);q.on('error',e=>{if(!['peer-unavailable','webrtc'].includes(e.type))fail()});
-  q.on('connection',c=>{c.last=Date.now();c.on('open',()=>{cs.set(c.peer,c);if(V)snd(c,{s:pack(V)})});c.on('data',m=>{c.last=Date.now();if(m&&typeof m=='object'&&!m.b)H?.msg(c.peer,m,o=>snd(c,o))});c.on('close',()=>bye(c.peer));c.on('error',()=>bye(c.peer))});
+  // yalnızken ara sıra dünyaya dışarıdan bağlanmayı dener: karşısına başkası çıkarsa ya da kimse çıkmazsa dünya ikiye bölünmüştür, yeniden bağlanır
+  let sinav='',gel=0;const yok=setInterval(async()=>{if(end||cs.size||sinav||document.hidden)return;let p;try{p=await open()}catch{return}sinav=p.id;gel=0;
+    const ac=await limit(new Promise(ok=>{p.once('error',()=>ok(0));const c=p.connect(WORLD,{reliable:true});c.once('open',()=>ok(1))}),9000).catch(()=>2);p.destroy();sinav='';if(!end&&NET===me&&!cs.size&&!gel&&ac<2)connect()},window.HS_YOKLA||30000);
+  q.on('connection',c=>{if(c.peer==sinav){gel=1;return}c.last=Date.now();c.on('open',()=>{cs.set(c.peer,c);if(V)snd(c,{s:pack(V)})});c.on('data',m=>{c.last=Date.now();if(m&&typeof m=='object'&&!m.b)H?.msg(c.peer,m,o=>snd(c,o))});c.on('close',()=>bye(c.peer));c.on('error',()=>bye(c.peer))});
   NET=me;lead(me)}
 // dünyayı hep KEROVANYA'nın oyuncusu yürütür: girince yürüten cihazdan ister, o da son durumu verip çekilir. KEROVANYA yokken başka bir oyuncu yürütür.
 let ESKI=0,DEVRAL=0,BEKLE=0,devSon=0,devT=0;
@@ -593,43 +639,45 @@ function paint(){const S=V;for(const t of TI){const p=$('t-'+t);p.setAttribute('
 function render(old){
   if(!V)return;
   if(old&&(old.turn!=V.turn||old.q!=V.q))for(const t of V.hit){const p=$('t-'+t);p.classList.remove('hit');void p.getBoundingClientRect();p.classList.add('hit')}
-  paint();topbar();g3yolla();if(!$('side').hidden&&!$('side').contains(document.activeElement?.closest?.('input')))side();
+  paint();topbar();g3yolla();dkYolla();if(!$('seh').hidden&&(!old||sehS(old)!=sehS(V)))sehir();if(!$('side').hidden&&!$('side').contains(document.activeElement?.closest?.('input')))side();
   // kaydırıcı kullanılırken sayfayı bozma
   if((!old||old.turn!=V.turn||sig(old)!=sig(V))&&!$('af')?.contains(document.activeElement)&&!['tn','tp'].includes(document.activeElement?.id))sheet();
   if(old){const o=V.O.find(o=>o.t==ME&&!old.O.some(q=>q.f==o.f&&q.t==o.t&&q.k==o.k));if(o)toast(`${D[o.f][0]} ${teklif(o)}. "Durum"a bak.`);
     if(old.L[0]?.[1]!=V.L[0]?.[1]&&V.L[0]&&!o)toast(String(V.L[0][1]));}
   if(V.win&&!old?.win)toast(D[V.win][0]+' oyunu kazandı!')}
-const sig=S=>sel?JSON.stringify([S.v,ME&&esit(S,ME),S.T[sel],ME&&S.N[ME].g,ME&&S.R[pk(ME,S.T[sel][0])],S.N[S.T[sel][0]].h,S.N[S.T[sel][0]].e,S.M.length,S.O,S.A,S.ak]):'';
+const sig=S=>sel?JSON.stringify([S.v,ME&&esit(S,ME),S.T[sel],ME&&S.N[ME].g,ME&&S.R[pk(ME,S.T[sel][0])],S.N[S.T[sel][0]].h,S.N[S.T[sel][0]].e,S.M.length,S.O,S.A,S.ak,ME&&[S.N[ME].E,S.N[ME].I]]):'';
+// şu an eğitime alınabilecek en çok asker ve eğitimdekiler
+const yr=S=>Math.min(S.N[ME].g,kap(S,ME)-egT(S,ME)),egY=S=>{const e=egT(S,ME);return(e?`Şu an ${fm(e)} asker eğitimde. `:'')+`Kışlan aynı anda ${fm(kap(S,ME))} kişi eğitir.`};
 function topbar(){const S=V,t=$('top');t.hidden=false;const n=ME&&S.N[ME],on=NI.filter(z=>S.N[z].h).length;
-  t.innerHTML=`<b class="n">${ME?esc(D[ME][0]):'Harita Savaşı'}</b>${n?`<span class="st">Para <b>${n.g}</b> (+${income(S,ME)})</span><span class="st">Ordu <b>${fm(army(S,ME))}</b>${yol(S)?` (${fm(yol(S))} yolda)`:''}</span><span class="st">Toprak <b>${own(S,ME).length}/${WIN}</b></span>`:''}<span class="st">Tur <b>${S.turn}</b>${dead?' · <b id="tm"></b>':''}${S.v?` · <b>${HIZ[S.v][1]}</b>`:''}</span><span class="st"><b>${on}</b> çevrimiçi</span><span class="r">${inClaude()?'':'<button id="g3b">Gerçekçi 3D</button>'}${ME=='kerov'&&!S.win&&alive(S,ME)?`<button id="akt" aria-pressed="${!S.ak}" title="Shift+${esc(KIS.ak)}">Asker alma: ${S.ak?'kapalı':'açık'}${AKB==null?'':AKB?' (kapanacak)':' (açılacak)'}</button>`:''}<button id="reh">Rehber</button><button id="dur">Durum${S.O.some(o=>o.t==ME)?' •':''}</button>${!ME?'<button class="go" id="gi">Giriş yap</button>':S.win?'<button class="go" id="ng">Yeni oyun</button>':alive(S,ME)?`<button class="go" id="end">${n.r?'Bekleniyor…':'Turu bitir'}</button>`:''}</span>`;
+  t.innerHTML=`<b class="n">${ME?esc(D[ME][0]):'Harita Savaşı'}</b>${n?`<span class="st">Para <b>${n.g}</b> (+${income(S,ME)})</span><button id="mub" aria-label="Şehrin mutluluğu ${n.m}/100">${MUY[mub(n.m)]} ${n.m}</button><span class="st">Ordu <b>${fm(army(S,ME))}</b>${yol(S)?` (${fm(yol(S))} yolda)`:''}</span><span class="st">Toprak <b>${own(S,ME).length}/${WIN}</b></span>`:''}<span class="st">Gün <b>${S.turn}</b>${dead?' · <b id="tm"></b>':''}${S.v?` · <b>${HIZ[S.v][1]}</b>`:''}</span><span class="st"><b>${on}</b> çevrimiçi</span><span class="r">${ME&&!S.win&&alive(S,ME)?'<button id="shb">Şehrim</button>':''}${inClaude()?'':'<button id="g3b">Gerçekçi 3D</button>'}${ME=='kerov'&&!S.win&&alive(S,ME)?`<button id="akt" aria-pressed="${!S.ak}" title="Shift+${esc(KIS.ak)}">Asker alma: ${S.ak?'kapalı':'açık'}${AKB==null?'':AKB?' (kapanacak)':' (açılacak)'}</button>`:''}<button id="reh">Rehber</button><button id="dur">Durum${S.O.some(o=>o.t==ME)?' •':''}</button>${!ME?'<button class="go" id="gi">Giriş yap</button>':S.win?'<button class="go" id="ng">Yeni oyun</button>':alive(S,ME)?`<button class="go" id="end">${n.r?'Bekleniyor…':'Günü bitir'}</button>`:''}</span>`;
   const o=(i,f)=>{if($(i))$(i).onclick=f};
-  o('end',()=>play({k:'y'}));o('akt',askerTusu);o('dur',()=>{$('side').hidden=false;side()});o('reh',()=>info(sel||ME&&own(S,ME)[0]||'shadow'));o('g3b',g3ac);o('gi',()=>login());o('ng',()=>act({ng:1}))}
+  o('end',()=>play({k:'y'}));o('akt',askerTusu);o('dur',()=>{$('seh').hidden=true;$('side').hidden=false;side()});o('reh',()=>info(sel||ME&&own(S,ME)[0]||'shadow'));o('g3b',g3ac);o('shb',()=>sehir());o('mub',()=>sehir());o('gi',()=>login());o('ng',()=>act({ng:1}))}
 new ResizeObserver(()=>{const h=$('top').offsetHeight+10;$('zoom').style.top=$('toast').style.top=h+'px'}).observe($('top'));
 const TK={y:'s',n:100,p:100};// yazılan ticaret teklifi, ekran yenilenince silinmesin
 function sheet(open){const s=$('sheet'),S=V;if(open===undefined&&s.hidden&&sel)return;if(!sel||!S){s.hidden=true;return}
   s.hidden=false;const t=sel,T=S.T[t],o=T[0],d=D[o],r=ME&&o!=ME?rel(S,ME,o):'',st=S.N[o].h?'Oyuncusu çevrimiçi. ':S.N[o].c?'Oyuncusu şu an yok. ':'Oyuncusu yok, kendiliğinden hareket etmez. ';let h=`<div class="hd"><i style="background:${d[1]}"></i><h2>${esc(nm(S,t))}</h2><button class="x" id="sx" aria-label="Kapat">×</button></div>`;
-  h+=`<div class="big"><div><b>${fm(T[1])}</b>asker</div><div><b>+${inc(t)}</b>gelir</div><div><b>${T[2]}/3</b>sur</div>${o==ME?'':`<div><b class="${r=='w'?'w':r=='i'?'a':''}">${r=='w'?'Savaş':r=='i'?'Müttefik':'Barış'}</b>durum</div>`}<div><b>${har(t)}</b>verimli arazi</div><div><b>${sev(t)}/5 ${cub(t)}</b>ticaret</div></div><button id="inf">Başarıları, doğası ve mirasları</button>`;
+  h+=`<div class="big"><div><b>${fm(T[1])}</b>asker</div><div><b>${inc(t)}</b>müşteri gücü</div><div><b>${T[2]}/3</b>sur</div>${o==ME?'':`<div><b class="${r=='w'?'w':r=='i'?'a':''}">${r=='w'?'Savaş':r=='i'?'Müttefik':'Barış'}</b>durum</div>`}<div><b>${har(t)}</b>verimli arazi</div><div><b>${sev(t)}/5 ${cub(t)}</b>ticaret</div></div><button id="inf">Başarıları, doğası ve mirasları</button>`;
   h+=`<p class="soft">${old(S,t)?'Eski adı: '+esc(tn(t).replace(/\.$/,''))+'. ':o!=t?'Sahibi: '+esc(d[0].replace(/\.$/,''))+'. ':''}${o==ME?'':st}${D[t]?'Gerçek dünyada: '+esc(D[t][5])+(D[t][5].includes('(')?'.':`. Nüfus yaklaşık ${D[t][4]} mn.`):''}</p>`;
   const live=!S.win;if(!ME)h+=`<button class="go" id="ch">Bu ülkeye gir</button>`;
   if(live&&ME&&alive(S,ME)){const g=S.N[ME].g;
     if(o==ME){const to=TI.filter(u=>u!=t&&(S.T[u][0]==ME||rel(S,ME,S.T[u][0])=='i')).sort((a,b)=>adj(t,b)-adj(t,a));
-      h+=`<fieldset><div class="row"><span>Asker al: <b id="rv"></b></span></div><input type="range" id="rr" min="1" max="${Math.max(1,g)}" value="${Math.max(1,g)}" aria-label="Alınacak asker"><div class="row"><button class="dk" id="rb" ${g&&!S.ak?'':'disabled'}>${S.ak?'Asker alma kapalı':'Orduya al'}</button><button id="fb" ${T[2]>2||g<fortCost(S,t)?'disabled':''}>${T[2]>2?'Sur tamam':'Sur yap ('+fortCost(S,t)+' para)'}</button></div></fieldset>`;
+      h+=`<fieldset><div class="row"><span>Asker eğit: <b id="rv"></b></span></div><input type="range" id="rr" min="1" max="${Math.max(1,yr(S))}" value="${Math.max(1,yr(S))}" aria-label="Eğitilecek asker"><div class="row"><button class="dk" id="rb" ${yr(S)>0&&!S.ak?'':'disabled'}>${S.ak?'Asker eğitimi kapalı':yr(S)>0?'Eğitime al':kap(S,ME)-egT(S,ME)>0?'Paran yok':'Kışla dolu'}</button><button id="fb" ${T[2]>2||g<fortCost(S,t)?'disabled':''}>${T[2]>2?'Sur tamam':'Sur yap ('+fortCost(S,t)+' para)'}</button></div><span class="soft">Eğitim 2 gün sürer. ${egY(S)}</span></fieldset>`;
       if(T[1]>1)h+=`<fieldset><div class="row"><span>Asker sat: <b id="zv"></b></span></div><input type="range" id="zr" min="2" max="${T[1]}" step="1" value="${Math.max(2,Math.round(T[1]/10))}" aria-label="Satılacak asker"><button id="zb">Askerleri sat</button><span class="soft">Yarı fiyatına hemen satılır. Başka bir ülkeye daha pahalıya satabilirsin: o ülkeye dokun.</span></fieldset>`;
       h+=esb(S);
-      if(to.length)h+=`<fieldset><label>Takviye gönder<select id="ms">${to.map(u=>`<option value="${u}">${esc(nl(S,u))}, ${adj(t,u)?1:2} tur</option>`).join('')}</select></label><span id="mv"></span><input type="range" id="mr" min="1" max="${Math.max(1,T[1])}" value="${Math.ceil(T[1]/2)}" aria-label="Gönderilecek asker"><button id="mb" ${T[1]?'':'disabled'}>Yola çıkar</button></fieldset>`}
+      if(to.length)h+=`<fieldset><label>Takviye gönder<select id="ms">${to.map(u=>`<option value="${u}">${esc(nl(S,u))}, ${adj(t,u)?1:2} gün</option>`).join('')}</select></label><span id="mv"></span><input type="range" id="mr" min="1" max="${Math.max(1,T[1])}" value="${Math.ceil(T[1]/2)}" aria-label="Gönderilecek asker"><button id="mb" ${T[1]?'':'disabled'}>Yola çıkar</button></fieldset>`}
     else if(r=='w'){const fr=own(S,ME).filter(u=>S.T[u][1]>0).sort((a,b)=>adj(t,b)-adj(t,a)||S.T[b][1]-S.T[a][1]);
-      h+=fr.length?`<fieldset><label>Ordunun çıkacağı yer<select id="as">${fr.map(u=>`<option value="${u}">${esc(nl(S,u))}, ${fm(S.T[u][1])}, ${S.v?'hemen':(adj(t,u)?1:2)+' tur'}</option>`).join('')}</select></label><span id="av"></span><input type="range" id="ar" min="1" max="1" aria-label="Saldıracak asker"><button class="go" id="ab">Saldır</button></fieldset>`:'<p>Gönderecek askerin yok.</p>';
+      h+=fr.length?`<fieldset><label>Ordunun çıkacağı yer<select id="as">${fr.map(u=>`<option value="${u}">${esc(nl(S,u))}, ${fm(S.T[u][1])}, ${S.v?'hemen':(adj(t,u)?1:2)+' gün'}</option>`).join('')}</select></label><span id="av"></span><input type="range" id="ar" min="1" max="1" aria-label="Saldıracak asker"><button class="go" id="ab">Saldır</button></fieldset>`:'<p>Gönderecek askerin yok.</p>';
       h+=`<button data-k="b">Barış teklif et</button>`}
     else if(r=='i')h+=`<button data-k="x">İttifakı boz</button>`;
     else h+=`<div class="row"><button class="go" data-k="w">Savaş aç</button><button data-k="i">İttifak teklif et</button></div>`;
     if(o!=ME&&r!='w'){const bk=S.O.filter(q=>q.f==ME&&q.t==o&&q.k!='i'&&q.k!='b'),va=S.A[pk(ME,o)];
-      h+=`<fieldset><b>Ticaret</b>${va?`<span class="a">Ticaret anlaşmanız var: ikiniz de her tur +${tic(S,ME,o)} para kazanıyorsunuz.</span><button data-k="q">Ticaret anlaşmasını boz</button>`:bk.some(q=>q.k=='t')?'':`<button class="dk" data-k="t">Ticaret anlaşması teklif et (+${tic(S,ME,o)} para/tur)</button>`}
+      h+=`<fieldset><b>Ticaret</b>${va?`<span class="a">Ticaret anlaşmanız var: ikiniz de her gün +${tic(S,ME,o)} para kazanıyorsunuz.</span><button data-k="q">Ticaret anlaşmasını boz</button>`:bk.some(q=>q.k=='t')?'':`<button class="dk" data-k="t">Ticaret anlaşması teklif et (+${tic(S,ME,o)} para/gün)</button>`}
 <label>Asker alışverişi<select id="ty"><option value="s">Asker sat</option><option value="a"${TK.y=='a'?' selected':''}>Asker satın al</option></select></label><div class="row"><label style="flex:1 1 110px">Asker (bin)<input id="tn" type="number" inputmode="numeric" min="1" max="99999" value="${TK.n}" style="width:100%"></label><label style="flex:1 1 110px">Para<input id="tp" type="number" inputmode="numeric" min="1" max="999999" value="${TK.p}" style="width:100%"></label></div><button class="dk" id="tb">Teklif gönder</button>${bk.map(q=>`<div class="row"><span style="flex:1 1 150px">Bekliyor: ${q.k=='t'?'ticaret anlaşması':q.k=='s'?`${fm(q.n)} asker sat, ${q.p} para al`:`${q.p} para ver, ${fm(q.n)} asker al`}</span><button data-gc="${q.k}">Geri çek</button></div>`).join('')}</fieldset>`}
-    const mm=S.M.filter(m=>m.o==ME&&(cikis(S,m)==t||m.t==t));if(mm.length)h+=`<fieldset>${mm.map(m=>`<div class="row"><span style="flex:1 1 170px">${fm(+m.n)} → ${esc(nl(S,m.t))}, ${+m.e} tur</span>${m.s==S.turn?`<button data-c="${+m.i}">Geri çağır</button>`:''}</div>`).join('')}</fieldset>`}
-  if(ADM&&!S.win)h+=`<fieldset id="af"><b>Yönetici düzenlemesi</b><label>Toprağın sahibi (sınır)<select id="ao">${NI.map(n=>`<option value="${n}"${n==o?' selected':''}>${esc(D[n][0])}</option>`).join('')}</select></label><div class="row"><label style="flex:1 1 130px">Asker (bin)<input id="an" type="number" inputmode="numeric" min="0" max="99999" step="1" value="${T[1]}" style="width:100%"></label><label style="flex:1 1 100px">Sur<select id="az">${[0,1,2,3].map(i=>`<option${i==T[2]?' selected':''}>${i}</option>`).join('')}</select></label></div><button class="dk" id="ak">Değişikliği kaydet</button><label>${esc(D[o][0])} geliri (her tur gelen para)<input id="ag" type="number" inputmode="numeric" min="0" max="1000000000" step="1" value="${income(S,o)}" style="width:100%"></label><button class="dk" id="agk">Geliri kaydet</button><button id="sc">Sınır çiz</button></fieldset>`;
+    const mm=S.M.filter(m=>m.o==ME&&(cikis(S,m)==t||m.t==t));if(mm.length)h+=`<fieldset>${mm.map(m=>`<div class="row"><span style="flex:1 1 170px">${fm(+m.n)} → ${esc(nl(S,m.t))}, ${+m.e} gün</span>${m.s==S.turn?`<button data-c="${+m.i}">Geri çağır</button>`:''}</div>`).join('')}</fieldset>`}
+  if(ADM&&!S.win)h+=`<fieldset id="af"><b>Yönetici düzenlemesi</b><label>Toprağın sahibi (sınır)<select id="ao">${NI.map(n=>`<option value="${n}"${n==o?' selected':''}>${esc(D[n][0])}</option>`).join('')}</select></label><div class="row"><label style="flex:1 1 130px">Asker (bin)<input id="an" type="number" inputmode="numeric" min="0" max="99999" step="1" value="${T[1]}" style="width:100%"></label><label style="flex:1 1 100px">Sur<select id="az">${[0,1,2,3].map(i=>`<option${i==T[2]?' selected':''}>${i}</option>`).join('')}</select></label></div><button class="dk" id="ak">Değişikliği kaydet</button><label>${esc(D[o][0])} geliri (her gün gelen para)<input id="ag" type="number" inputmode="numeric" min="0" max="1000000000" step="1" value="${income(S,o)}" style="width:100%"></label><button class="dk" id="agk">Geliri kaydet</button><button id="sc">Sınır çiz</button></fieldset>`;
   s.innerHTML=h;const on=(i,f)=>{if($(i))$(i).onclick=f};
   on('inf',()=>info(t));on('sc',()=>cizAc(t));on('ak',()=>{const n=$('an').value.trim();act({as:{t,o:$('ao').value,n:n===''?-1:Number(n),s:+$('az').value}});$('ak').blur()});on('agk',()=>{const g=$('ag').value.trim();act({as:{k:'g',o,g:g===''?-1:Number(g)}});$('agk').blur()});on('sx',()=>{sel='';sheet();paint()});on('ch',()=>login(o));
-  if($('rr')){const f=()=>$('rv').textContent=fm(+$('rr').value);$('rr').oninput=f;f();on('rb',()=>play({k:'r',t,n:+$('rr').value}));on('fb',()=>play({k:'f',t}))}
+  if($('rr')){const f=()=>$('rv').textContent=`${fm(+$('rr').value)}, ${$('rr').value} para`;$('rr').oninput=f;f();on('rb',()=>play({k:'r',t,n:+$('rr').value}));on('fb',()=>play({k:'f',t}))}
   if($('zr')){const f=()=>$('zv').textContent=`${fm(+$('zr').value)}, ${Math.floor($('zr').value/2)} para`;$('zr').oninput=f;f();on('zb',()=>play({k:'z',t,n:+$('zr').value}))}
   if($('tb')){for(const[i,k]of[['ty','y'],['tn','n'],['tp','p']])$(i).oninput=()=>TK[k]=$(i).value;on('tb',()=>{const n=Number($('tn').value),p=Number($('tp').value);$('tb').blur();if(!(Number.isInteger(n)&&n>0&&Number.isInteger(p)&&p>0))return toast('Asker ve para için tam sayı yaz.');play({k:$('ty').value,t:o,n,p})})}
   s.querySelectorAll('[data-gc]').forEach(b=>b.onclick=()=>play({k:'g',t:o,q:b.dataset.gc}));
@@ -643,7 +691,7 @@ function side(){const S=V,s=$('side');
   h+=`<div style="display:grid;gap:6px"><h2 style="font-size:20px">Oyun hızı</h2><div class="tb">${HIZ.map((z,i)=>`<button data-v="${i}" aria-selected="${i==S.v}" aria-pressed="${i==S.v}">${z[1]}<br><small>${z[0]} sn</small></button>`).join('')}</div><p class="soft">${ME||ADM?'Herkes için değişir. 3x ve 9x hızda saldırılar anında sonuçlanır.':'Değiştirmek için ülkene gir.'}</p></div>`;
   h+=esb(S);
   h+=S.O.filter(o=>o.t==ME).map(o=>`<div class="off"><span><b>${esc(D[o.f][0])}</b> ${esc(teklif(o))}.</span><div class="row"><button class="dk" data-y="${o.f}" data-q="${o.k}" data-a="${o.n||0}" data-p="${o.p||0}">Kabul et</button><button data-n="${o.f}" data-q="${o.k}" data-a="${o.n||0}" data-p="${o.p||0}">Reddet</button></div></div>`).join('');
-  h+=`<div><h2 style="font-size:20px">Haberler</h2>${S.L.map(l=>`<p style="font-size:15px;padding:4px 0"><span class="soft">Tur ${+l[0]}</span> ${esc(l[1])}</p>`).join('')}</div>`;
+  h+=`<div><h2 style="font-size:20px">Haberler</h2>${S.L.map(l=>`<p style="font-size:15px;padding:4px 0"><span class="soft">Gün ${+l[0]}</span> ${esc(l[1])}</p>`).join('')}</div>`;
   h+=`<div><h2 style="font-size:20px">Ülkeler</h2>${NI.filter(n=>alive(S,n)).sort((a,b)=>own(S,b).length-own(S,a).length||army(S,b)-army(S,a)).map(n=>{const r=ME&&n!=ME?rel(S,ME,n):'';return`<button class="rk" data-g="${n}"><i style="background:${D[n][1]}"></i><span>${esc(D[n][0])}${S.N[n].h?' <em class="a">çevrimiçi</em>':''}${r?` <em class="${r=='w'?'w':'a'}">${r=='w'?'savaş':'müttefik'}</em>`:''}${ME&&n!=ME&&S.A[pk(ME,n)]?' <em class="a">ticaret</em>':''}</span><em>${own(S,n).length} toprak, ${fm(army(S,n))}</em></button>`}).join('')}</div>`;
   if(ME)h+=kisYaz();
   if(ME)h+=`<form id="pf" style="display:grid;gap:8px"><h2 style="font-size:20px">Şifreni değiştir</h2><input id="yeni" type="password" maxlength="20" autocomplete="off" placeholder="Yeni şifre" aria-label="Yeni şifre"><button class="dk">Şifreyi kaydet</button><p class="soft">Gerçek hesaplarında kullandığın bir şifreyi yazma.</p></form><button id="ext">${esc(D[ME][0])} ülkesinden çık</button>`;
@@ -657,6 +705,29 @@ function side(){const S=V,s=$('side');
   s.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>play({k:'o',t:b.dataset.y,y:1,q:b.dataset.q,n:+b.dataset.a,p:+b.dataset.p}));s.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>play({k:'o',t:b.dataset.n,y:0,q:b.dataset.q,n:+b.dataset.a,p:+b.dataset.p}));
   s.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{s.hidden=true;const t=own(V,b.dataset.g)[0];if(t){centre(t,Math.max(view.k,1));pick(t)}})}
 
+/* ---------- şehrim: mutluluk, işletmeler, kışla ---------- */
+const sehS=S=>ME?JSON.stringify([S.N[ME],S.turn,S.R,S.A,S.ak]):'';
+function sehir(){const S=V,s=$('seh');if(!S||!ME||!alive(S,ME)){s.hidden=true;return}$('side').hidden=true;$('info').hidden=true;s.hidden=false;
+  const N=S.N[ME],b=mub(N.m),h=mutH(S,ME),g=N.g,y=s.querySelector('.ls')?.scrollTop||0,ti=ortak(S,ME).reduce((a,z)=>a+tic(S,ME,z),0),isa=isG(S,ME);
+  const kart=k=>{const q=IS[k],l=sv(S,ME,k),p=isC(S,ME,k),v=q.g>0?`Günde ${l?'+'+Math.round(isG1(S,ME,k)):'yaklaşık +'+Math.round(q.g*pazar(S,ME)*MUA[b])} para`:q.g<0?`Günlük gideri ${-q.g*Math.max(1,l)} para`:'';
+    return`<div class="is"><div class="hd"><span class="em" aria-hidden="true">${q.e}</span><h3>${q.a}</h3>${l?`<span class="soft">Seviye ${l}/${SVM}</span>`:''}</div><p class="soft">${k=='kisla'?`Aynı anda ${fm(kap(S,ME))} asker eğitir${l<SVM?`, sonraki seviye ${fm(KAP[l+1])}`:''}. ${egT(S,ME)?`${fm(egT(S,ME))} asker eğitimde.`:'Asker eğitmek için haritada kendi toprağına dokun.'}`:`${v}. Mutluluğa ${q.m>0?'+':''}${q.m}${l?' (seviyeyle artar)':''}.`}</p>
+${l&&q.g>0?`<div class="tb" role="group" aria-label="${q.a} fiyatları">${FIY.map((f,i)=>`<button data-fi="${k}" data-f="${i}" aria-selected="${i==N.I[k][1]}" aria-pressed="${i==N.I[k][1]}">${f[0]}</button>`).join('')}</div>`:''}<div class="row">${l&&(q.gir||k=='kisla')&&!inClaude()?`<button class="go" data-gir="${k}">${k=='kisla'?'Kışlaya gir, talim yaptır':'İçine gir, işlet'}</button>`:''}${l<SVM?`<button class="${l?'':'dk'}" data-is="${k}" ${g<p?'disabled':''}>${l?'Büyüt':k=='kisla'||q.g<0?'Yaptır':'Aç'} (${p} para)</button>`:'<span class="soft">En büyük hâlinde</span>'}</div></div>`};
+  s.innerHTML=`<div class="up"><div class="hd"><h2>Şehrim</h2><button class="x" id="shx" aria-label="Kapat">×</button></div>
+<div><div class="hd"><span style="font-size:34px;line-height:1" aria-hidden="true">${MUY[b]}</span><b style="flex:1;font-size:19px">${MUN[b]} · ${N.m}/100</b><span class="soft">${h>N.m?'yükseliyor':h<N.m?'düşüyor':'sabit'}${h!=N.m?`, hedef ${h}`:''}</span></div><div class="mt"><i style="left:${N.m}%"></i></div></div>
+<div class="big"><div><b>${g}</b>para</div><div><b>${isa+ti>=0?'+':''}${income(S,ME)}</b>günlük para</div><div><b>${GAS[b]?'+'+fm(GAS[b]):'0'}</b>günlük asker</div></div></div>
+<div class="ls"><details${sehir.a?' open':''}><summary style="min-height:36px;cursor:pointer;font-weight:600">Mutluluk ve kazanç nasıl değişir?</summary><div style="display:grid;gap:4px;padding:4px 0 14px">${mutN(S,ME).map(([a,v])=>`<div class="nd"><span>${a}</span><b class="${v<0?'w':'a'}">${v>0?'+':''}${v}</b></div>`).join('')}<p class="soft">Dükkânda iyi servis de mutluluğu artırır. Mutlu şehir işletmelerden %20, çok mutlu şehir %50 fazla kazanır; kötüde %40, çok kötüde %75 az. Günlük asker: normal 2 bin, mutlu 5 bin, çok mutlu 10 bin, kötüyse 0.</p>${ti?`<div class="nd"><span>Ticaret anlaşmaları</span><b class="a">+${ti} para</b></div>`:''}${N.e?`<div class="nd"><span>Yönetici eki</span><b>${N.e}</b></div>`:''}</div></details>
+<h2 style="font-size:22px;padding:6px 0 10px">İşletmeler</h2>${ISK.filter(k=>IS[k].g>0).map(kart).join('')}<h2 style="font-size:22px;padding:6px 0 10px">Şehir yatırımları</h2>${ISK.filter(k=>IS[k].g<0).map(kart).join('')}<h2 style="font-size:22px;padding:6px 0 10px">Asker</h2>${kart('kisla')}</div>`;
+  s.querySelector('.ls').scrollTop=y;s.querySelector('details').ontoggle=e=>sehir.a=e.target.open;$('shx').onclick=()=>s.hidden=true;
+  s.querySelectorAll('[data-is]').forEach(b=>b.onclick=()=>play({k:'is',i:b.dataset.is}));s.querySelectorAll('[data-fi]').forEach(b=>b.onclick=()=>play({k:'if',i:b.dataset.fi,f:+b.dataset.f}));s.querySelectorAll('[data-gir]').forEach(b=>b.onclick=()=>dkAc(b.dataset.gir))}
+/* içine girilen 3D dükkân ve kışla: ayrı sayfa, oyunun üstünde açılır */
+let DK=null,DKI='';
+function dkAc(i){if(DK)return;DKI=i;DK=document.createElement('iframe');DK.title=IS[i].a;DK.allow='autoplay; fullscreen';DK.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:99;background:#14110e';
+  DK.src=(/github\.io$|^localhost$|^127\./.test(location.hostname)?'dukkan/':'https://keremsarpb-web.github.io/harita-savasi/dukkan/')+'?i='+i;document.body.append(DK);DK.onload=()=>DK?.focus()}
+function dkKapat(){DK?.remove();DK=null;$('map').focus?.()}
+function dkYolla(){if(!DK||!V)return;if(!ME||!sv(V,ME,DKI))return dkKapat();const N=V.N[ME],f=N.I[DKI][1];DK.contentWindow?.postMessage({hsd:1,durum:{me:ME,ad:D[ME][0],renk:D[ME][1],para:N.g,m:N.m,lvl:sv(V,ME,DKI),taban:IS[DKI].g,kat:MUA[mub(N.m)]*FIY[f][1]*(1+.15*(sv(V,ME,DKI)-1))}},'*')}
+addEventListener('message',e=>{const m=e.data;if(!DK||e.source!==DK.contentWindow||!m?.hsd)return;if(m.kapat)return dkKapat();if(m.hazir)dkYolla();if(!ME)return;
+  if(m.sat&&Number.isInteger(m.sat.p))play({k:'sat',i:DKI,p:m.sat.p,y:m.sat.y});if(m.talim&&DKI=='kisla')play({k:'tal'})});
+
 /* ---------- dünya rehberi ---------- */
 let iT='shadow',iK='m';
 function info(t,k){iT=t;if(k)iK=k;const s=$('info'),B=BIL[t],ad={b:'Başarılar',n:'Doğa harikaları',m:'Dünya mirasları'};$('side').hidden=true;s.hidden=false;
@@ -669,7 +740,7 @@ function info(t,k){iT=t;if(k)iK=k;const s=$('info'),B=BIL[t],ad={b:'Başarılar'
 <div class="ls">${B[iK].map(kart).join('')}<p class="soft">${D[t]?'Gerçek dünyada: '+esc(D[t][5])+'. ':''}Arazi ve ticaret, gerçek ülkelerin yaklaşık toplamıdır.</p></div>`;
   s.querySelectorAll('img').forEach(i=>i.onerror=()=>i.remove());
   $('ix').onclick=()=>s.hidden=true;$('is').onchange=e=>info(e.target.value);s.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>info(iT,b.dataset.i))}
-addEventListener('keydown',e=>{if(e.key=='Escape')$('info').hidden=true});
+addEventListener('keydown',e=>{if(e.key=='Escape')$('info').hidden=$('seh').hidden=true});
 // yalnızca KEROVANYA: parayla asker almayı bütün ülkeler için açar, kapatır
 function askerTusu(){if(ME!='kerov')return;const a=V?.ak;
   if(!YENIH){AKB=AKB==null?(a?0:1):null;topbar();return toast(AKB==null?'İstek geri alındı.':'Dünyayı şu an sayfası eski kalmış bir oyuncu yürütüyor. İsteğin saklandı, o oyuncu sayfasını yenileyince ya da çıkınca kendiliğinden uygulanır.')}
@@ -713,7 +784,7 @@ if(location.protocol=='file:'){a.hidden=true;const ben=document.scripts[document
 else if(inClaude())a.hidden=true;
 // açık kalan sayfa yeni sürümü kendisi alır: eski sürüm dünyayı yürütüp yeni kuralları bozmasın
 else{const ben=document.scripts[document.scripts.length-1].textContent;let son=Date.now(),yeni='';
-  const bos=()=>!G3&&!KBEK&&!CZ&&!/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName||'');
+  const bos=()=>!G3&&!DK&&!KBEK&&!CZ&&!/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName||'');
   const yenile=()=>{if(!yeni||!bos())return;try{if(sessionStorage.getItem('hs-surum')==yeni)return;sessionStorage.setItem('hs-surum',yeni)}catch{return}location.reload()};
   const bak=async()=>{if(document.hidden)return;yenile();if(Date.now()-son<180000)return;son=Date.now();
     try{const r=await fetch(location.pathname,{cache:'no-cache'}),t=r.ok?(await r.text()).replace(/\r\n?/g,'\n'):'';if(t.includes('<title>Harita Savaşı')&&!t.includes(ben)){yeni=hash('surum',t);if(bos())toast('Yeni sürüm çıktı, sayfa yenileniyor.');setTimeout(yenile,2500)}}catch{}};
