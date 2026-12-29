@@ -176,6 +176,7 @@ const IS={doner:{a:'Dönerci',e:'🥙',c:40,g:6,m:1,gir:1},firin:{a:'Fırın',e:
   kisla:{a:'Kışla',e:'🎖️',c:80,g:0,m:0}};
 const ISK=Object.keys(IS),SVM=5,FIY=[['Ucuz',.75,2],['Normal',1,0],['Pahalı',1.3,-2]],KAP=[60,200,500,1200,2500,5000];
 const PARA0=150,MUT0=50;// başlangıç parası (ilk dükkân bununla açılır) ve mutluluk
+const HEP100='kerov',mut0=n=>n==HEP100?100:MUT0;// KEROVANYA'nın mutluluğu hiçbir durumda 100'den düşmez
 // mutluluk basamağı: 0 çok kötü … 4 çok mutlu. MUA: para çarpanı, GAS: günde gelen asker (bin)
 const MUN=['Çok kötü','Kötü','Normal','Mutlu','Çok mutlu'],MUA=[.25,.6,1,1.2,1.5],GAS=[0,0,2,5,10],MUY=['😡','🙁','😐','🙂','😄'];
 const mub=v=>v<20?0:v<40?1:v<60?2:v<80?3:4;
@@ -187,7 +188,7 @@ const satB=(S,n)=>1+FAB*sv(S,n,'fabrika')+TIC*ortak(S,n).length,satK=(S,n)=>paza
 // dükkânda satış çarpanı ve ortalama bir siparişin parası
 const satC=(S,n,k)=>MUA[mub(S.N[n].m)]*FIY[S.N[n].I[k]?.[1]??1][1]*(1+.15*(Math.max(1,sv(S,n,k))-1))*satK(S,n),satP=(S,n,k)=>Math.max(1,Math.round(Math.sqrt(IS[k].g)*1.5*satC(S,n,k)));
 // mutluluğun gideceği yer ve nedenleri
-function mutN(S,n){const L=[['Şehrin temel hâli',50]];let d=0,i=0,f=0;for(const k of ISK){const l=sv(S,n,k);if(!l)continue;const v=Math.round(IS[k].m*(1+(l-1)*.5));if(IS[k].g<0)d+=v;else i+=v;if(IS[k].gir)f+=FIY[S.N[n].I[k][1]][2]}
+function mutN(S,n){if(n==HEP100)return[['KEROVANYA halkı her zaman çok mutlu',100]];const L=[['Şehrin temel hâli',50]];let d=0,i=0,f=0;for(const k of ISK){const l=sv(S,n,k);if(!l)continue;const v=Math.round(IS[k].m*(1+(l-1)*.5));if(IS[k].g<0)d+=v;else i+=v;if(IS[k].gir)f+=FIY[S.N[n].I[k][1]][2]}
   if(d)L.push(['Park, okul, hastane, stadyum',d]);if(i)L.push(['İşletmeler ve iş imkânı',i]);if(f)L.push([f>0?'Ucuz fiyatlar':'Pahalı fiyatlar',f]);
   const w=NI.filter(z=>z!=n&&alive(S,z)&&rel(S,n,z)=='w').length;if(w)L.push([`Savaş (${w} ülkeyle)`,-Math.min(24,8*w)]);
   const b=NI.filter(z=>z!=n&&(rel(S,n,z)=='i'||S.A[pk(n,z)])).length;if(b)L.push(['Dost ülkeler ve ticaret',Math.min(9,3*b)]);
@@ -201,7 +202,7 @@ function gun(S,n){const N=S.N[n];const a=GAS[mub(N.m)],L=own(S,n);if(a&&L.length
 function newGame(){
   const S={C:[],ep:EP,q:0,b:Math.floor(Date.now()/1000),v:0,fx:6,bz:1,az:1,turn:1,T:{},N:{},R:{},A:{},O:[],M:[],L:[],i:1,win:''};
   for(const t of TI)S.T[t]=X[t]?[X[t][1],X[t][2],0]:[t,D[t][2],0];
-  for(const n of NI)S.N[n]={g:PARA0,h:0,r:0,c:0,p:'',u:[],I:{},m:MUT0,E:[]};
+  for(const n of NI)S.N[n]={g:PARA0,h:0,r:0,c:0,p:'',u:[],I:{},m:mut0(n),E:[]};
   S.N.kerov.u=['f5'];// eski sürümler bu işareti görünce 6 milyon askeri yeniden vermez
   return S}
 // eski oyunun kaydı: ülkeler ilk hâline döner; elle çizilen sınırlar, şifreler ve oyun hızı kalır.
@@ -254,7 +255,7 @@ function cmd(S,n,c){
   if(c.k=='sat'){// dükkânda elle satış. Kazanç zamanla sınırlı: büyük işletme saniyede daha çok kazanabilir
     if(!has(IS,c.i)||!IS[c.i].gir||!sv(S,n,c.i)||!Number.isInteger(c.p)||c.p<0||![-1,0,1].includes(c.y))return'';
     const z=Date.now(),b=me.kb||[z,40,z];const hz=.35*Math.sqrt(IS[c.i].g)*(1+.15*(sv(S,n,c.i)-1))*satK(S,n);b[1]=Math.min(80*hz,b[1]+(z-b[0])/1000*hz);b[0]=z;me.kb=b;const p=Math.min(c.p,Math.floor(b[1]));b[1]-=p;me.g+=p;
-    if(c.y&&z-b[2]>(c.y<0?20000:4000)){b[2]=z;me.m=Math.max(0,Math.min(100,me.m+c.y))}return''}
+    if(c.y&&z-b[2]>(c.y<0?20000:4000)){b[2]=z;if(n!=HEP100)me.m=Math.max(0,Math.min(100,me.m+c.y))}return''}
   if(c.k=='tal'){// kışlada elle yaptırılan talim: 2 bin asker ve bekleyen eğitim hemen biter
     if(!sv(S,n,'kisla'))return'Önce kışla yaptır.';const z=Date.now();if(me.tl&&z-me.tl<12000)return'';me.tl=z;const L=own(S,n),q=mezun(S,n,1);S.T[L.includes(n)?n:L[0]][1]+=2;log(S,`${D[n][0]} talimi tamamladı: ${fm(2+q)} asker orduya katıldı.`);return''}
   if(c.k=='r'){if(S.ak)return'Asker alma şu an kapalı. KEROVANYA açabilir.';if(!has(S.T,c.t)||S.T[c.t][0]!=n||!num(c.n))return'Burada asker alamazsın.';if(me.g<c.n)return'Paran yetmiyor.';if(egT(S,n)+c.n>kap(S,n))return`Kışlada ${fm(Math.max(0,kap(S,n)-egT(S,n)))} kişilik yer var. Kışlayı büyüt.`;me.g-=c.n;const j=me.E.find(x=>x[0]==c.t&&x[2]==2);if(j)j[1]+=c.n;else me.E.push([c.t,c.n,2]);return''}
@@ -357,7 +358,7 @@ function unpack(p){p=tamamla(p);const I=v=>{if(!Number.isInteger(v)||v<0)throw 0
     M:p.M.slice(0,200).map(m=>({i:I(m.i),o:id(D,m.o),f:id(MAP.t,m.f),t:id(MAP.t,m.t),n:I(m.n),e:I(m.e),s:I(m.s)})),
     L:p.L.slice(0,12).map(l=>[I(l[0]),String(l[1]).slice(0,200)])};
   TI.forEach((t,i)=>S.T[t]=[id(D,NI[p.T[i][0]]),I(p.T[i][1]),Math.min(3,I(p.T[i][2]))]);
-  NI.forEach((n,i)=>{const a=p.N[i];S.N[n]={g:I(a[0]),h:a[1]?1:0,r:a[2]?1:0,c:a[3]?1:0,p:/^[0-9a-f]{16}$/.test(a[4])?a[4]:'',e:Number.isInteger(a[6])&&Math.abs(a[6])<=2e9?a[6]:0,u:Array.isArray(a[5])?a[5].filter(x=>has(FI,x)).slice(0,600):[],I:{},m:Number.isInteger(a[8])?Math.max(0,Math.min(100,a[8])):MUT0,E:[]};const N=S.N[n];
+  NI.forEach((n,i)=>{const a=p.N[i];S.N[n]={g:I(a[0]),h:a[1]?1:0,r:a[2]?1:0,c:a[3]?1:0,p:/^[0-9a-f]{16}$/.test(a[4])?a[4]:'',e:Number.isInteger(a[6])&&Math.abs(a[6])<=2e9?a[6]:0,u:Array.isArray(a[5])?a[5].filter(x=>has(FI,x)).slice(0,600):[],I:{},m:n!=HEP100&&Number.isInteger(a[8])?Math.max(0,Math.min(100,a[8])):mut0(n),E:[]};const N=S.N[n];
     if(a[7]&&typeof a[7]=='object')for(const k of ISK){const q=a[7][k];if(Array.isArray(q)&&[1,2,3,4,5].includes(q[0]))N.I[k]=[q[0],[0,1,2].includes(q[1])?q[1]:1]}
     if(!a[7]&&N.g<PARA0)N.g=PARA0;// işletmelerden önceki kayıt: ilk dükkânı açacak para
     if(Array.isArray(a[9]))N.E=a[9].slice(0,60).filter(x=>Array.isArray(x)&&has(MAP.t,x[0])&&Number.isInteger(x[1])&&x[1]>0&&[1,2].includes(x[2])).map(x=>x.slice(0,3))});
